@@ -7,7 +7,7 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 }
 
 const control =
-  "w-full rounded-xl border border-line bg-card px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-soft/70";
+  "min-h-11 w-full rounded-xl border border-line bg-card px-3 py-2 text-base text-ink outline-none transition-colors duration-200 placeholder:text-ink-soft/70";
 
 export function Field({
   label,
@@ -45,16 +45,16 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", className, ...props }: ButtonProps) {
   const styles = {
-    primary: "bg-pine text-white hover:bg-pine-deep",
-    secondary: "border border-line bg-card text-ink hover:bg-paper",
-    danger: "border border-danger bg-card text-danger hover:bg-red-50",
-    ghost: "text-ink-soft hover:bg-paper-deep hover:text-ink",
+    primary: "bg-primary text-on-primary hover:bg-primary-hover",
+    secondary: "border border-line bg-card text-ink hover:bg-fill",
+    danger: "border border-danger bg-card text-danger hover:bg-danger-soft",
+    ghost: "text-ink-soft hover:bg-fill hover:text-ink",
   }[variant];
   return (
     <button
       {...props}
       className={cx(
-        "inline-flex items-center justify-center rounded-full px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-base font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50",
         styles,
         className,
       )}
@@ -93,8 +93,8 @@ export function PageHeader({
         {eyebrow ? (
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-clay-deep">{eyebrow}</p>
         ) : null}
-        <h1 className="font-serif text-3xl tracking-tight text-ink md:text-4xl">{title}</h1>
-        {lede ? <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">{lede}</p> : null}
+        <h1 className="font-serif text-2xl tracking-tight text-ink md:text-3xl">{title}</h1>
+        {lede ? <p className="mt-2 max-w-2xl text-base leading-7 text-ink-soft">{lede}</p> : null}
       </div>
       {action}
     </div>
@@ -109,20 +109,33 @@ export function Banner({
   children: React.ReactNode;
 }) {
   const styles = {
-    info: "border-pine/20 bg-moss text-pine-deep",
-    warn: "border-warn/20 bg-warn-bg text-warn",
-    danger: "border-danger/20 bg-red-50 text-danger",
+    info: "border-success/30 bg-success-soft text-success",
+    warn: "border-warning/30 bg-warning-soft text-warning",
+    danger: "border-danger/30 bg-danger-soft text-danger",
   }[tone];
   return <div className={cx("rounded-2xl border px-4 py-3 text-sm leading-6", styles)}>{children}</div>;
 }
 
-export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="rounded-2xl border border-dashed border-line bg-card/70 px-4 py-8 text-center">
       <p className="font-serif text-xl">{title}</p>
-      {children ? <div className="mt-2 text-sm text-ink-soft">{children}</div> : null}
+      {children ? <div className="mt-2 text-base leading-7 text-ink-soft">{children}</div> : null}
+      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
   );
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={cx("animate-pulse rounded-2xl bg-fill", className)} aria-hidden="true" />;
 }
 
 export function Modal({
