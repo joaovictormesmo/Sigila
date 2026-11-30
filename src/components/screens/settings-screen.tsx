@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { WorkHoursEditor } from "@/components/work-hours-editor";
@@ -116,7 +117,16 @@ export function SettingsScreen() {
         <h2 className="font-serif text-2xl">Meus dados</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           A cópia cifrada é o que está no banco. A cópia legível abre as fichas aqui e grava o texto
-          no arquivo — guarde esse arquivo como documento clínico.
+          no arquivo — guarde esse arquivo como documento clínico. Os prazos, as bases legais e o
+          pedido por e-mail estão na{" "}
+          <Link href="/privacidade" className="underline">
+            Política de Privacidade
+          </Link>{" "}
+          e nos{" "}
+          <Link href="/termos" className="underline">
+            Termos de Uso
+          </Link>
+          .
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button

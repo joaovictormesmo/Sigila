@@ -27,17 +27,11 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
           <Link href="/termos" className="underline">
             Termos
           </Link>
+          <Link href="/privacidade#cookies" className="underline">
+            Cookies
+          </Link>
         </div>
       </footer>
     </div>
-  );
-}
-
-export function DraftBanner() {
-  return (
-    <p className="mb-6 rounded-2xl border border-warn/30 bg-warn-bg px-4 py-3 text-sm leading-6 text-warn">
-      RASCUNHO — este texto não foi revisado por advogado. Troque antes de colocar o Sigila no ar
-      para clientes de verdade. Procure os trechos marcados com [PREENCHER].
-    </p>
   );
 }
