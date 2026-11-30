@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { Areas } from "@/components/landing/areas";
-import { BannerReel } from "@/components/landing/banner-reel";
 import { areaToTab, Catalog } from "@/components/landing/catalog";
+import { LandingFooter } from "@/components/landing/footer";
 import { LandingShell } from "@/components/landing/shell";
 import { Stage } from "@/components/landing/stage";
 import "./landing.css";
@@ -24,7 +23,6 @@ export function LandingExperience() {
     <LandingShell onSearch={focusSearch}>
       <div className="lp-sections">
         <Stage />
-        <BannerReel />
         <Areas
           onOpen={(id) => {
             const tab = areaToTab(id);
@@ -33,12 +31,7 @@ export function LandingExperience() {
           }}
         />
         <CatalogBridge areaToken={areaToken} focusToken={focusToken} inputRef={inputRef} />
-        <footer className="lp-legal">
-          <span>Sigila</span>
-          <Link href="/privacidade">Privacidade</Link>
-          <Link href="/termos">Termos</Link>
-          <span>Fuso de Brasília · valores em real</span>
-        </footer>
+        <LandingFooter />
       </div>
     </LandingShell>
   );

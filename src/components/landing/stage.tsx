@@ -1,34 +1,29 @@
 import Link from "next/link";
 import { IconArrow } from "@/components/landing/icons";
 
-const ROWS = [
-  { time: "09:00", title: "Retorno", meta: "60 min", tag: "em dia", live: false },
-  { time: "14:00", title: "Horário novo", meta: "pedido pelo link", tag: "hoje", live: true },
-  { time: "18:30", title: "Fechar o caixa", meta: "R$ 280 recebidos", tag: "caixa", live: false },
+const CARDS = [
+  {
+    title: "Amanhã, 09:00",
+    text: "Pedido pelo link. O nome da cliente chega cifrado.",
+    href: "#painel",
+    cta: "Ver na agenda",
+  },
+  {
+    title: "Caixa do dia",
+    text: "R$ 280 recebidos. O material do serviço já entra na conta.",
+    href: "#caixa",
+    cta: "Abrir o caixa",
+  },
 ];
 
 export function Stage() {
   return (
-    <section id="hoje" className="lp-stage" aria-label="Visão de hoje">
+    <section id="hoje" className="lp-stage" aria-label="Hoje">
       <span className="lp-dots" aria-hidden="true" />
       <div className="lp-stage-visual" aria-hidden="true">
-        <div className="lp-demo">
-          <div className="lp-demo-bar">
-            <strong>Terça</strong>
-            <span>3 itens no dia</span>
-          </div>
-          {ROWS.map((row) => (
-            <div className="lp-demo-row" key={row.time}>
-              <span className="lp-demo-time">{row.time}</span>
-              <span>
-                <b>{row.title}</b>
-                <span>{row.meta}</span>
-              </span>
-              <span className="lp-pill" data-live={row.live ? "true" : undefined}>
-                {row.tag}
-              </span>
-            </div>
-          ))}
+        <div className="lp-rays">
+          <strong>SIGILA</strong>
+          <span>painel do dia</span>
         </div>
       </div>
       <div className="lp-stage-copy">
@@ -41,13 +36,21 @@ export function Stage() {
           O Sigila junta a agenda, o que entrou no serviço e as contas da casa. Anotações e fotos
           sensíveis são cifradas neste navegador. O servidor guarda o texto ilegível.
         </p>
+        <div className="lp-minis">
+          {CARDS.map((card) => (
+            <article key={card.title} className="lp-mini">
+              <h2>{card.title}</h2>
+              <p>{card.text}</p>
+              <a href={card.href} className="lp-press lp-btn lp-btn-ghost">
+                {card.cta}
+              </a>
+            </article>
+          ))}
+        </div>
         <div className="lp-actions">
           <Link href="/cadastro" className="lp-press lp-btn lp-btn-primary">
             Criar conta <IconArrow />
           </Link>
-          <a href="#painel" className="lp-press lp-btn lp-btn-ghost">
-            Ver o painel
-          </a>
         </div>
       </div>
     </section>

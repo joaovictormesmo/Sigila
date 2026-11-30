@@ -26,20 +26,28 @@ export function LandingShell({
   children: React.ReactNode;
   onSearch: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [dark, setDark] = useState(false);
   const [desktop, setDesktop] = useState(false);
+  const [wideHeader, setWideHeader] = useState(false);
 
   useEffect(() => {
     const stored = window.localStorage.getItem("sigila-theme");
     const next = stored === "dark";
     setDark(next);
     document.documentElement.dataset.theme = next ? "dark" : "light";
-    const query = window.matchMedia("(min-width: 768px)");
+    const query = window.matchMedia("(min-width: 721px)");
+    const headerQuery = window.matchMedia("(min-width: 768px)");
+    const applyHeader = () => setWideHeader(headerQuery.matches);
+    applyHeader();
+    headerQuery.addEventListener("change", applyHeader);
     const apply = () => setDesktop(query.matches);
     apply();
     query.addEventListener("change", apply);
-    return () => query.removeEventListener("change", apply);
+    return () => {
+      query.removeEventListener("change", apply);
+      headerQuery.removeEventListener("change", applyHeader);
+    };
   }, []);
 
   function toggleTheme() {
@@ -82,21 +90,27 @@ export function LandingShell({
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <button
             type="button"
-            className="grid size-10 place-items-center rounded-[12px] hover:bg-chrome-hover"
+            className={wideHeader ? "lp-search-pill" : "grid size-9 place-items-center rounded-full hover:bg-chrome-hover"}
             aria-label="Buscar no painel"
             onClick={onSearch}
           >
-            <IconSearch size={18} />
+            <IconSearch size={16} />
+            {wideHeader ? (
+              <>
+                <span>buscar</span>
+                <kbd>Ctrl K</kbd>
+              </>
+            ) : null}
           </button>
           <button
             type="button"
-            className="grid size-10 place-items-center rounded-[12px] hover:bg-chrome-hover"
+            className="hidden size-9 place-items-center rounded-full hover:bg-chrome-hover md:grid"
             aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}
             onClick={toggleTheme}
           >
             <IconSun />
           </button>
-          <Link href="/entrar" className="lp-press hidden h-9 items-center rounded-[10px] px-3.5 text-[14px] font-semibold hover:bg-chrome-fill sm:flex">
+          <Link href="/entrar" className="lp-press hidden h-9 items-center rounded-[10px] px-3.5 text-[14px] font-semibold hover:bg-chrome-fill min-[640px]:flex">
             Entrar
           </Link>
           <Link
@@ -135,7 +149,7 @@ export function LandingShell({
           <div className="h-3.5" aria-hidden="true" />
           <div className="relative min-h-0 overflow-hidden rounded-[24px] bg-background md:rounded-[28px] max-md:mx-1.5">
             <div className="h-full overflow-x-hidden overflow-y-auto overscroll-contain">
-              <main className="lp-sheet-in mx-auto w-full max-w-[1280px] px-4 pt-10 pb-16 text-text-primary sm:px-8 md:pt-12">
+              <main className="lp-sheet-in mx-auto w-full max-w-[1280px] px-4 pt-14 pb-16 text-text-primary sm:px-8 md:pt-16">
                 {children}
               </main>
             </div>
