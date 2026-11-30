@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canCreateClient, canSendReminder, clientMode, resolveAccess, trialEndFrom } from "@/lib/plans/access";
-import { PLANS, TRIAL_DAYS } from "@/lib/plans/config";
+import { PLANS, TRIAL_DAYS, annualSavingsPercent } from "@/lib/plans/config";
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -9,6 +9,8 @@ describe("planos", () => {
     expect(PLANS.pro.annualCents).toBe(PLANS.pro.annualPerMonthCents * 12);
     expect(PLANS.studio.annualCents).toBe(PLANS.studio.annualPerMonthCents * 12);
     expect(PLANS.pro.annualPerMonthCents).toBeLessThan(PLANS.pro.monthlyCents);
+    expect(annualSavingsPercent(PLANS.pro)).toBe(25);
+    expect(annualSavingsPercent(PLANS.gratis)).toBeNull();
     expect(PLANS.studio.comingSoon).toBe(true);
   });
 
