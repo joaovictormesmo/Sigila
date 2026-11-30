@@ -1,0 +1,241 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Logo } from "@/components/logo";
+import { Banner, Button, Field, TextInput } from "@/components/ui";
+import { freeSlots } from "@/lib/agenda/slots";
+import { professionLabel } from "@/lib/constants";
+import { hybridEncrypt, importPublicKeyFromSpkiB64 } from "@/lib/crypto/vault";
+import { bookPublic, fetchPublicProfessional } from "@/lib/data/queries";
+import { humanizeError } from "@/lib/errors";
+import { formatBRL } from "@/lib/money";
+import { createClient } from "@/lib/supabase/client";
+import { SUPABASE_SETUP_MESSAGE } from "@/lib/supabase/env";
+import { addCalendarDays, formatDayLabel, formatTime, todayInputValue } from "@/lib/time";
+import { parseWorkHours, workHoursForDate } from "@/lib/work-hours";
+
+type PublicService = {
+  id: string;
+  name: string;
+  duration_minutes: number;
+  price_cents: number;
+};
+
+type PublicPayload = {
+  business_name: string;
+  profession: string | null;
+  work_hours: unknown;
+  public_key_spki: string;
+  services: PublicService[];
+  busy: Array<{ starts_at: string; ends_at: string }>;
+};
+
+export function BookingScreen({ slug }: { slug: string }) {
+  const [payload, setPayload] = useState<PublicPayload | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [day, setDay] = useState(todayInputValue());
+  const [slot, setSlot] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ service: string; when: string } | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) {
+      setError(SUPABASE_SETUP_MESSAGE);
+      return;
+    }
+    let cancelled = false;
+    void fetchPublicProfessional(supabase, slug)
+      .then((data) => {
+        if (cancelled) return;
+        if (!data) {
+          setMissing(true);
+          return;
+        }
+        const parsed = data as PublicPayload;
+        setPayload(parsed);
+        setServiceId(parsed.services[0]?.id ?? null);
+        document.title = `Agendar · ${parsed.business_name}`;
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(humanizeError(caught));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  if (error && !payload) {
+    return (
+      <main className="mx-auto max-w-lg px-4 py-10">
+        <Banner tone="danger">{error}</Banner>
+      </main>
+    );
+  }
+  if (missing) {
+    return (
+      <main className="mx-auto max-w-lg px-4 py-16">
+        <Logo />
+        <h1 className="mt-6 font-serif text-4xl">Link indisponível</h1>
+        <p className="mt-2 text-sm text-ink-soft">Este estúdio não está recebendo agendamentos.</p>
+      </main>
+    );
+  }
+  if (!payload || done) {
+    return (
+      <main className="mx-auto max-w-lg px-4 py-16">
+        <Logo />
+        {done ? (
+          <>
+            <h1 className="mt-6 font-serif text-4xl">Horário pedido</h1>
+            <p className="mt-3 text-sm leading-6">
+              {done.service} em {done.when}. O estúdio vê o pedido na agenda. Guarde esta tela se
+              quiser lembrar.
+            </p>
+          </>
+        ) : (
+          <p className="mt-6 text-sm text-ink-soft">Carregando horários…</p>
+        )}
+      </main>
+    );
+  }
+
+  const service = payload.services.find((item) => item.id === serviceId) ?? null;
+  const hours = parseWorkHours(payload.work_hours);
+  const closed = workHoursForDate(hours, day).length === 0;
+  const slots = service
+    ? freeSlots({
+        day,
+        durationMinutes: service.duration_minutes,
+        workHours: hours,
+        busy: payload.busy.map((item) => ({ startsAt: item.starts_at, endsAt: item.ends_at })),
+      })
+    : [];
+  const days = Array.from({ length: 14 }, (_, index) => addCalendarDays(todayInputValue(), index));
+
+  return (
+    <main className="mx-auto max-w-lg px-4 py-8">
+      <Logo />
+      <p className="mt-6 text-xs uppercase tracking-[0.16em] text-clay-deep">
+        {professionLabel(payload.profession)}
+      </p>
+      <h1 className="font-serif text-4xl">{payload.business_name}</h1>
+      <p className="mt-2 text-sm text-ink-soft">Escolha o serviço, o dia e um horário livre.</p>
+      {error ? (
+        <div className="mt-4">
+          <Banner tone="danger">{error}</Banner>
+        </div>
+      ) : null}
+      <div className="mt-6 grid gap-2">
+        {payload.services.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => {
+              setServiceId(item.id);
+              setSlot(null);
+            }}
+            className={`rounded-2xl border px-4 py-3 text-left ${
+              item.id === serviceId ? "border-pine bg-moss" : "border-line bg-card"
+            }`}
+          >
+            <span className="font-medium">{item.name}</span>
+            <span className="mt-1 block text-sm text-ink-soft">
+              {item.duration_minutes} min · {formatBRL(item.price_cents)}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
+        {days.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => {
+              setDay(item);
+              setSlot(null);
+            }}
+            className={`shrink-0 rounded-2xl px-3 py-2 text-sm ${item === day ? "bg-pine text-white" : "bg-card"}`}
+          >
+            {formatDayLabel(item).split(",")[0]}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-sm capitalize text-ink-soft">{formatDayLabel(day)}</p>
+      {closed ? <p className="mt-4 text-sm">Fechado neste dia.</p> : null}
+      {!closed && slots.length === 0 ? <p className="mt-4 text-sm">Nenhum horário livre neste dia.</p> : null}
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {slots.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setSlot(item)}
+            className={`rounded-xl py-3 text-sm ${item === slot ? "bg-pine text-white" : "bg-card"}`}
+          >
+            {formatTime(item)}
+          </button>
+        ))}
+      </div>
+      <form
+        className="mt-6 grid gap-3"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (!service || !slot) {
+            setError("Escolha um serviço e um horário.");
+            return;
+          }
+          setBusy(true);
+          setError(null);
+          try {
+            const supabase = createClient();
+            if (!supabase) throw new Error(SUPABASE_SETUP_MESSAGE);
+            const publicKey = await importPublicKeyFromSpkiB64(payload.public_key_spki);
+            const envelope = await hybridEncrypt(publicKey, {
+              name: name.trim(),
+              phone: phone.trim(),
+              email: email.trim(),
+            });
+            await bookPublic(supabase, {
+              slug,
+              serviceId: service.id,
+              startsAt: slot,
+              ciphertextB64: envelope.ciphertextB64,
+              ivB64: envelope.ivB64,
+              wrappedKeyB64: envelope.wrappedKeyB64,
+            });
+            setDone({
+              service: service.name,
+              when: `${formatDayLabel(day)} às ${formatTime(slot)}`,
+            });
+          } catch (caught) {
+            setError(humanizeError(caught));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Field label="Seu nome">
+          <TextInput required value={name} onChange={(event) => setName(event.target.value)} />
+        </Field>
+        <Field label="WhatsApp">
+          <TextInput required value={phone} onChange={(event) => setPhone(event.target.value)} />
+        </Field>
+        <Field label="E-mail (opcional)">
+          <TextInput type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        </Field>
+        <Button type="submit" disabled={busy || !slot}>
+          {busy ? "Enviando…" : "Pedir horário"}
+        </Button>
+        <p className="text-xs leading-5 text-ink-soft">
+          Seu nome e telefone são cifrados neste aparelho antes de serem enviados. O estúdio abre
+          com a chave dele.
+        </p>
+      </form>
+    </main>
+  );
+}

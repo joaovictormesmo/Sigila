@@ -1,0 +1,29 @@
+-- ############################################################################
+-- DADOS DE EXEMPLO — NÃO RODE EM PRODUÇÃO
+--
+-- Este arquivo NÃO cria ficha de cliente. Nome, telefone e anamnese só podem
+-- ser gravados cifrados pelo navegador. Se este SQL escrevesse "Maria" em
+-- texto puro, o cofre seria mentira.
+--
+-- Jeito certo de ver dados de demonstração:
+--   1. Crie sua conta no app e termine o começo (frase-senha).
+--   2. Abra o cofre.
+--   3. No painel, clique em "Carregar dados de exemplo".
+-- O botão grava serviços, uma cliente fictícia, agenda e lançamentos
+-- marcados com is_example = true. Dá para apagar tudo depois.
+--
+-- O bloco abaixo é só um exemplo comentado de como um serviço seria inserido
+-- se você já tivesse o UUID da sua usuária (Authentication → Users).
+-- ############################################################################
+
+-- EXEMPLO, não executar às cegas:
+-- insert into public.services (
+--   professional_id, name, duration_minutes, price_cents, material_cost_cents, is_example
+-- ) values (
+--   '00000000-0000-0000-0000-000000000000',
+--   'EXEMPLO — Manicure simples',
+--   60,
+--   5000,
+--   800,
+--   true
+-- );

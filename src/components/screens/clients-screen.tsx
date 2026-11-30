@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useApp } from "@/components/app-provider";
+import { Banner, Button, Card, EmptyState, ExampleBadge, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
+import { emptyClient, openClient, type ClientSensitive } from "@/lib/crypto/records";
+import { encryptJson } from "@/lib/crypto/vault";
+import { insertClient, listClients } from "@/lib/data/queries";
+import { humanizeError } from "@/lib/errors";
+import { createClient } from "@/lib/supabase/client";
+import type { ClientRow } from "@/lib/types";
+import { formatDateTime } from "@/lib/time";
+
+export function ClientsScreen() {
+  const { userId, vault } = useApp();
+  const [rows, setRows] = useState<ClientRow[]>([]);
+  const [opened, setOpened] = useState<Map<string, ClientSensitive>>(new Map());
+  const [query, setQuery] = useState("");
+  const [form, setForm] = useState(emptyClient());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+    const supabase = createClient();
+    if (!supabase) return;
+    let cancelled = false;
+    void listClients(supabase, userId)
+      .then((data) => {
+        if (!cancelled) setRows(data as ClientRow[]);
+      })
+      .catch((caught) => {
+        if (!cancelled) setError(humanizeError(caught));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, reloadKey]);
+
+  useEffect(() => {
+    if (vault.status !== "unlocked") {
+      setOpened(new Map());
+      return;
+    }
+    const aesKey = vault.aesKey;
+    let cancelled = false;
+    void (async () => {
+      const next = new Map<string, ClientSensitive>();
+      for (const row of rows) {
+        try {
+          next.set(row.id, await openClient(aesKey, row.ciphertext, row.iv));
+        } catch {
+          next.set(row.id, { ...emptyClient(), name: "Não foi possível abrir" });
+        }
+      }
+      if (!cancelled) setOpened(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [rows, vault]);
+
+  const unlocked = vault.status === "unlocked";
+  const visible = rows.filter((row) => {
+    if (!query.trim()) return true;
+    const name = opened.get(row.id)?.name ?? "";
+    return name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR"));
+  });
+
+  return (
+    <div>
+      <PageHeader
+        title="Clientes"
+        lede="A lista abre no seu navegador. Nome, telefone e anamnese saem daqui já cifrados."
+      />
+      {error ? (
+        <div className="mb-4">
+          <Banner tone="danger">{error}</Banner>
+        </div>
+      ) : null}
+      {!unlocked ? (
+        <div className="mb-4">
+          <Banner tone="warn">Abra o cofre para ver os nomes e cadastrar uma ficha.</Banner>
+        </div>
+      ) : null}
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+        <div className="grid gap-3">
+          <TextInput
+            placeholder="Buscar pelo nome"
+            value={query}
+            disabled={!unlocked}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {visible.length === 0 ? (
+            <EmptyState title="Nenhuma ficha">Quando você cadastrar, ela aparece aqui.</EmptyState>
+          ) : (
+            visible.map((row) => (
+              <Link key={row.id} href={`/clientes/${row.id}`}>
+                <Card>
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-medium">{unlocked ? opened.get(row.id)?.name || "Sem nome" : "Ficha protegida"}</h2>
+                      <p className="text-sm text-ink-soft">Desde {formatDateTime(row.created_at)}</p>
+                    </div>
+                    {row.is_example ? <ExampleBadge /> : null}
+                  </div>
+                </Card>
+              </Link>
+            ))
+          )}
+        </div>
+        <Card>
+          <h2 className="font-serif text-2xl">Nova ficha</h2>
+          <form
+            className="mt-4 grid gap-3"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (vault.status !== "unlocked" || !userId) {
+                setError("Abra o cofre para salvar a ficha.");
+                return;
+              }
+              setBusy(true);
+              setError(null);
+              try {
+                const supabase = createClient();
+                if (!supabase) return;
+                const cipher = await encryptJson(vault.aesKey, form);
+                await insertClient(supabase, {
+                  professionalId: userId,
+                  ciphertextB64: cipher.ciphertextB64,
+                  ivB64: cipher.ivB64,
+                });
+                setForm(emptyClient());
+                setReloadKey((value) => value + 1);
+              } catch (caught) {
+                setError(humanizeError(caught));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Field label="Nome">
+              <TextInput required disabled={!unlocked} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            </Field>
+            <Field label="WhatsApp">
+              <TextInput disabled={!unlocked} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
+            </Field>
+            <Field label="E-mail">
+              <TextInput disabled={!unlocked} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+            </Field>
+            <Field label="Anamnese">
+              <TextArea disabled={!unlocked} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+            </Field>
+            <Button type="submit" disabled={!unlocked || busy}>
+              {busy ? "Cifrando…" : "Salvar ficha"}
+            </Button>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}
