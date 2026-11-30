@@ -163,15 +163,16 @@ export function CadastroForm() {
             required
           />
           <span>
-            Li a{" "}
-            <Link href="/privacidade" className="underline">
+            Li e aceito a{" "}
+            <Link href="/privacidade" className="underline" target="_blank">
               Política de Privacidade
             </Link>{" "}
             e os{" "}
-            <Link href="/termos" className="underline">
+            <Link href="/termos" className="underline" target="_blank">
               Termos de Uso
             </Link>
-            , ainda em rascunho, e autorizo o tratamento dos meus dados para usar o Sigila.
+            . Autorizo o tratamento dos meus dados de conta para criar e manter o meu acesso ao
+            Sigila.
           </span>
         </label>
         {error ? <Banner tone="danger">{error}</Banner> : null}
