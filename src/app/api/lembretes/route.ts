@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { sendWhatsAppReminder } from "@/lib/whatsapp/sender";
+import { canSendReminder, resolveAccess, type SubscriptionSnapshot } from "@/lib/plans/access";
+import type { PlanId } from "@/lib/plans/config";
+import { zonedDayBounds, todayInputValue } from "@/lib/time";
 
 /**
  * Envia (ou prepara) um lembrete. A profissional já decifrou o telefone
@@ -31,6 +34,34 @@ export async function POST(request: Request) {
   }
   if (message.length < 1 || message.length > 500) {
     return NextResponse.json({ error: "A mensagem precisa ter até 500 caracteres." }, { status: 400 });
+  }
+
+  const subscription = await supabase
+    .from("subscriptions")
+    .select("plan, status, trial_ends_at")
+    .eq("professional_id", auth.user.id)
+    .maybeSingle();
+  if (!subscription.error && subscription.data) {
+    const plan = String(subscription.data.plan);
+    const status = String(subscription.data.status);
+    const snapshot: SubscriptionSnapshot = {
+      plan: plan === "pro" || plan === "studio" ? (plan as PlanId) : "gratis",
+      status: status === "trial" || status === "ativo" ? status : "gratis",
+      trialEndsAt: subscription.data.trial_ends_at ? String(subscription.data.trial_ends_at) : null,
+    };
+    const access = resolveAccess(snapshot, new Date());
+    const monthStart = zonedDayBounds(`${todayInputValue().slice(0, 7)}-01`).startIso;
+    const sent = await supabase
+      .from("reminders")
+      .select("id", { count: "exact", head: true })
+      .eq("professional_id", auth.user.id)
+      .gte("created_at", monthStart);
+    if (!canSendReminder(sent.count ?? 0, access.reminderLimitPerMonth)) {
+      return NextResponse.json(
+        { error: "O plano Grátis permite 50 lembretes por mês. O Pro libera o WhatsApp sem esse teto." },
+        { status: 402 },
+      );
+    }
   }
 
   const owned = await supabase

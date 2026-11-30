@@ -16,6 +16,17 @@ A ideia do nome é o sigilo: anamnese, telefone da cliente e fotos são cifrados
 - Financeiro pessoal: pró-labore, contas da casa e uma meta simples do mês.
 - Lembrete de WhatsApp: API oficial da Meta se você configurar o token; senão, um link `wa.me`.
 - LGPD no básico: política e termos em **rascunho**, checkbox no cadastro, exportar dados e apagar a conta.
+- Planos Grátis, Pro e Studio em `/planos`. Todo cadastro ganha 14 dias de Pro sem cartão. A prévia sem login fica em `/demo`.
+
+## Planos e teste
+
+Preços e a duração do teste ficam em `src/lib/plans/config.ts`.
+
+- `TRIAL_DAYS` é quantos dias o Pro fica grátis.
+- `PLANS.pro.monthlyCents` e `annualCents` são os preços em centavos.
+- O Studio está marcado com `comingSoon: true` porque ainda não há várias profissionais na mesma conta.
+
+Rode também a migração `supabase/migrations/20261130180000_subscriptions.sql`. O gatilho grava 14 dias. Se mudar `TRIAL_DAYS`, mude o `interval '14 days'` nesse arquivo para o mesmo número. O checkout de assinatura ainda não cobra: a função é `subscriptionCheckout()` em `src/lib/payments/gateway.ts`.
 
 ## O que ainda é stub
 

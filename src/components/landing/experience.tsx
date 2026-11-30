@@ -5,6 +5,7 @@ import { Areas } from "@/components/landing/areas";
 import { areaToTab, Catalog } from "@/components/landing/catalog";
 import { LandingFooter } from "@/components/landing/footer";
 import { LandingShell } from "@/components/landing/shell";
+import { PricingTable } from "@/components/pricing/pricing-table";
 import { Stage } from "@/components/landing/stage";
 import "./landing.css";
 
@@ -31,6 +32,16 @@ export function LandingExperience() {
           }}
         />
         <CatalogBridge areaToken={areaToken} focusToken={focusToken} inputRef={inputRef} />
+        <section id="planos" aria-label="Planos">
+          <p className="lp-eyebrow">PLANOS</p>
+          <h2 className="mt-1 mb-4 text-2xl font-semibold tracking-tight">14 dias de Pro, sem cartão.</h2>
+          <PricingTable />
+          <p className="mt-4 text-sm text-text-secondary">
+            <a href="/demo" className="underline">
+              Ver a prévia sem criar conta
+            </a>
+          </p>
+        </section>
         <LandingFooter />
       </div>
     </LandingShell>

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { TrialBanner } from "@/components/plan/gates";
+import { clientMode } from "@/lib/plans/access";
 import { Banner, Button, Card, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
 import { asClientSensitive, emptyClient, openClient, type ClientSensitive, type PhotoMeta } from "@/lib/crypto/records";
 import { decryptBytes, decryptJson, encryptBytes, encryptJson } from "@/lib/crypto/vault";
@@ -29,7 +31,9 @@ function bytesToCopy(bytes: Uint8Array): ArrayBuffer {
 }
 
 export function ClientRecordScreen({ clientId }: { clientId: string }) {
-  const { userId, vault } = useApp();
+  const { userId, vault, access } = useApp();
+  const [overLimit, setOverLimit] = useState(false);
+  const fichaReadOnly = !access.features.fichas || overLimit;
   const router = useRouter();
   const [form, setForm] = useState<ClientSensitive>(emptyClient());
   const [loaded, setLoaded] = useState(false);
@@ -57,6 +61,12 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
         if (clientResult.error) throw clientResult.error;
         if (!clientResult.data) throw new Error("Ficha não encontrada.");
         const sensitive = await openClient(aesKey, clientResult.data.ciphertext, clientResult.data.iv);
+        const older = await supabase
+          .from("clients")
+          .select("id", { count: "exact", head: true })
+          .eq("professional_id", userId)
+          .lt("created_at", clientResult.data.created_at);
+        if (!cancelled) setOverLimit(clientMode(older.count ?? 0, access.clientLimit) === "readonly");
         const [appointments, photoRows] = await Promise.all([
           listAppointments(supabase, userId),
           listPhotos(supabase, clientId),
@@ -73,7 +83,7 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [userId, vault, clientId]);
+  }, [userId, vault, clientId, access.clientLimit]);
 
   if (vault.status !== "unlocked") {
     return (
@@ -95,12 +105,18 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
           </Link>
         }
       />
+      {fichaReadOnly ? (
+        <div className="mb-4">
+          <TrialBanner />
+          <p className="mt-2 text-sm text-ink-soft">A ficha fica só leitura no plano Grátis. Nada é apagado.</p>
+        </div>
+      ) : null}
       {error ? (
         <div className="mb-4">
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div className={`grid gap-4 lg:grid-cols-[1fr_300px] ${fichaReadOnly ? "pointer-events-none opacity-70" : ""}`}>
         <Card>
           <form
             className="grid gap-3"

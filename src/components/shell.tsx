@@ -18,6 +18,7 @@ const NAV = [
   { href: "/financeiro", label: "Financeiro" },
   { href: "/pessoal", label: "Pessoal" },
   { href: "/ajustes", label: "Ajustes" },
+  { href: "/planos", label: "Planos" },
 ];
 
 function isActive(pathname: string, href: string) {

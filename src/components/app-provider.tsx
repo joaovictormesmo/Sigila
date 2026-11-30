@@ -8,6 +8,8 @@ import { SUPABASE_SETUP_MESSAGE } from "@/lib/supabase/env";
 import { humanizeError } from "@/lib/errors";
 import type { Profile } from "@/lib/types";
 import { parseWorkHours } from "@/lib/work-hours";
+import { TRIAL_DAYS, type PlanId } from "@/lib/plans/config";
+import { resolveAccess, type AccessSnapshot, type SubscriptionSnapshot } from "@/lib/plans/access";
 
 export type VaultState =
   | { status: "loading" }
@@ -21,6 +23,8 @@ type AppContextValue = {
   userId: string | null;
   email: string | null;
   profile: Profile | null;
+  subscription: SubscriptionSnapshot | null;
+  access: AccessSnapshot;
   vault: VaultState;
   refresh: () => Promise<void>;
   unlock: (passphrase: string) => Promise<void>;
@@ -31,6 +35,30 @@ type AppContextValue = {
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
+
+function optimisticTrial(now: Date): AccessSnapshot {
+  return resolveAccess(
+    {
+      plan: "gratis",
+      status: "trial",
+      trialEndsAt: new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    now,
+  );
+}
+
+function parseSubscription(row: Record<string, unknown> | null): SubscriptionSnapshot | null {
+  if (!row) return null;
+  const plan = String(row.plan ?? "gratis");
+  const status = String(row.status ?? "gratis");
+  const safePlan: PlanId = plan === "pro" || plan === "studio" ? plan : "gratis";
+  const safeStatus = status === "trial" || status === "ativo" ? status : "gratis";
+  return {
+    plan: safePlan,
+    status: safeStatus,
+    trialEndsAt: row.trial_ends_at ? String(row.trial_ends_at) : null,
+  };
+}
 
 function parseProfile(row: Record<string, unknown>): Profile {
   return {
@@ -71,6 +99,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [subscription, setSubscription] = useState<SubscriptionSnapshot | null>(null);
   const [vault, setVault] = useState<VaultState>({ status: "loading" });
 
   const refresh = useCallback(async () => {
@@ -83,10 +112,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setConfigError(null);
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) {
-      setUserId(null);
-      setEmail(null);
-      setProfile(null);
-      setVault({ status: "locked" });
+    setUserId(null);
+    setEmail(null);
+    setProfile(null);
+    setSubscription(null);
+    setVault({ status: "locked" });
       setReady(true);
       return;
     }
@@ -104,6 +134,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     const next = data ? parseProfile(data as Record<string, unknown>) : null;
     setProfile(next);
+    const subscribed = await supabase.rpc("ensure_my_subscription", { p_trial_days: TRIAL_DAYS });
+    const raw = Array.isArray(subscribed.data) ? subscribed.data[0] : subscribed.data;
+    setSubscription(subscribed.error ? null : parseSubscription((raw ?? null) as Record<string, unknown> | null));
     setVault((current) => {
       if (current.status === "unlocked") return current;
       return profileHasVault(next) ? { status: "locked" } : { status: "missing" };
@@ -151,6 +184,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await supabase?.auth.signOut();
     setUserId(null);
     setProfile(null);
+    setSubscription(null);
     router.push("/");
   }, [router]);
 
@@ -161,6 +195,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       userId,
       email,
       profile,
+      subscription,
+      access: subscription ? resolveAccess(subscription, new Date()) : optimisticTrial(new Date()),
       vault,
       refresh,
       unlock,
@@ -175,6 +211,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       userId,
       email,
       profile,
+      subscription,
       vault,
       refresh,
       unlock,
