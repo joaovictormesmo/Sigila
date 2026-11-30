@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Fraunces, Geist, Outfit } from "next/font/google";
 import "./globals.css";
+
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
+});
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -23,7 +28,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${outfit.variable} ${fraunces.variable} h-full`}>
+    <html lang="pt-BR" className={`${geist.variable} ${outfit.variable} ${fraunces.variable} h-full`}>
       <body className="min-h-full font-sans text-ink antialiased">{children}</body>
     </html>
   );

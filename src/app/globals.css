@@ -1,20 +1,54 @@
 @import "tailwindcss";
 
+/*
+  Paleta provisória. Não é a identidade do Sigila.
+  Troque estes valores (e o bloco [data-theme="dark"]) para mudar o produto inteiro.
+  Os nomes --color-paper, --color-pine etc. continuam para as telas já feitas;
+  eles apontam para os mesmos papéis (fundo, texto, ação).
+*/
 @theme {
-  --color-paper: #f3eee4;
-  --color-paper-deep: #e6dccb;
-  --color-ink: #1c2430;
-  --color-ink-soft: #4e4942;
-  --color-pine: #1f4d3a;
-  --color-pine-deep: #143528;
-  --color-moss: #e4f0e7;
-  --color-clay: #b85c38;
-  --color-clay-deep: #8c3e24;
-  --color-card: #fffdf8;
-  --color-line: #e0d4c3;
-  --color-danger: #8e2f2f;
-  --color-warn: #7a4e0d;
-  --color-warn-bg: #f8efd4;
+  --color-background: #f3f2ef;
+  --color-surface: #fbfbfa;
+  --color-surface-secondary: #eceae6;
+  --color-text-primary: #1c1b19;
+  --color-text-secondary: #6d675f;
+  --color-text-faint: #9a948c;
+  --color-border: #e4e0d8;
+  --color-border-strong: #d4cfc6;
+  --color-primary: #1c1b19;
+  --color-primary-hover: #000000;
+  --color-on-primary: #f7f6f4;
+  --color-accent: #1c1b19;
+  --color-accent-soft: #eceae6;
+  --color-accent-ink: #1c1b19;
+  --color-success: #2f6f45;
+  --color-success-soft: #e5f0e8;
+  --color-warning: #8a5a2b;
+  --color-warning-soft: #f6eee4;
+  --color-danger: #9a3b32;
+  --color-chrome: #e6e3dc;
+  --color-chrome-fill: #dbd7cf;
+  --color-chrome-hover: #d0cbc2;
+  --color-chrome-text: #1c1b19;
+  --color-chrome-mute: #6d675f;
+  --color-well: #f1efeb;
+  --color-fill: #eceae6;
+  --color-live: #2f6f45;
+  --color-live-soft: #e5f0e8;
+
+  --color-paper: #f3f2ef;
+  --color-paper-deep: #eceae6;
+  --color-ink: #1c1b19;
+  --color-ink-soft: #6d675f;
+  --color-pine: #1c1b19;
+  --color-pine-deep: #000000;
+  --color-moss: #e5f0e8;
+  --color-clay: #6d675f;
+  --color-clay-deep: #1c1b19;
+  --color-card: #fbfbfa;
+  --color-line: #e4e0d8;
+  --color-warn: #8a5a2b;
+  --color-warn-bg: #f6eee4;
 }
 
 @theme inline {
@@ -22,19 +56,60 @@
   --font-serif: var(--font-fraunces), Georgia, "Times New Roman", serif;
 }
 
+html[data-theme="dark"] {
+  --color-background: #141413;
+  --color-surface: #1e1e1c;
+  --color-surface-secondary: #2a2a27;
+  --color-text-primary: #f3f1ec;
+  --color-text-secondary: #a39e96;
+  --color-text-faint: #7a756d;
+  --color-border: #2c2c29;
+  --color-border-strong: #3a3a36;
+  --color-primary: #f3f1ec;
+  --color-primary-hover: #ffffff;
+  --color-on-primary: #141413;
+  --color-accent: #f3f1ec;
+  --color-accent-soft: #2a2a27;
+  --color-accent-ink: #f3f1ec;
+  --color-success: #8fcea4;
+  --color-success-soft: #1c2b22;
+  --color-warning: #e0b48a;
+  --color-warning-soft: #2c241c;
+  --color-danger: #f0a097;
+  --color-chrome: #10100f;
+  --color-chrome-fill: #242422;
+  --color-chrome-hover: #2e2e2b;
+  --color-chrome-text: #f3f1ec;
+  --color-chrome-mute: #a39e96;
+  --color-well: #191918;
+  --color-fill: #2a2a27;
+  --color-live: #8fcea4;
+  --color-live-soft: #1c2b22;
+  --color-paper: #141413;
+  --color-paper-deep: #2a2a27;
+  --color-ink: #f3f1ec;
+  --color-ink-soft: #a39e96;
+  --color-pine: #f3f1ec;
+  --color-pine-deep: #ffffff;
+  --color-moss: #1c2b22;
+  --color-clay: #a39e96;
+  --color-clay-deep: #f3f1ec;
+  --color-card: #1e1e1c;
+  --color-line: #2c2c29;
+  --color-warn: #e0b48a;
+  --color-warn-bg: #2c241c;
+}
+
 body {
-  background-color: var(--color-paper);
-  background-image:
-    radial-gradient(1100px 480px at 0% -10%, rgba(31, 77, 58, 0.09), transparent 55%),
-    radial-gradient(800px 420px at 100% 0%, rgba(184, 92, 56, 0.1), transparent 50%);
-  color: var(--color-ink);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
 }
 
 ::selection {
-  background: #d5e6d8;
+  background: var(--color-fill);
 }
 
 :focus-visible {
-  outline: 2px solid #1f4d3a;
+  outline: 2px solid var(--color-accent-ink);
   outline-offset: 2px;
 }
