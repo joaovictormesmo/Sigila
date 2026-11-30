@@ -75,6 +75,23 @@ export class ManualPaymentGateway implements PaymentGateway {
  * Não faz HTTP. Mesmo com a chave preenchida, o MVP recusa a cobrança
  * para ninguém achar que o Pix automático já funciona.
  */
+export type SubscriptionCheckoutInput = {
+  planId: "pro" | "studio";
+  billing: "mensal" | "anual";
+  amountCents: number;
+};
+
+/** Checkout de assinatura. Não chama Asaas nem Mercado Pago nesta versão. */
+export function subscriptionCheckout(input: SubscriptionCheckoutInput): ChargeResult {
+  const period = input.billing === "anual" ? "ano" : "mês";
+  return {
+    gateway: "asaas",
+    status: "nao_configurado",
+    gatewayRef: null,
+    message: `Checkout de ${input.planId} (${period}, ${input.amountCents} centavos) ainda não cobra. O ponto de encaixe é subscriptionCheckout() em src/lib/payments/gateway.ts.`,
+  };
+}
+
 export function unavailableGatewayCharge(
   gateway: "asaas" | "mercadopago",
   configured: boolean,

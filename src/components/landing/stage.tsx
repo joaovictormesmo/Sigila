@@ -49,7 +49,10 @@ export function Stage() {
         </div>
         <div className="lp-actions">
           <Link href="/cadastro" className="lp-press lp-btn lp-btn-primary">
-            Criar conta <IconArrow />
+            Teste grátis de 14 dias <IconArrow />
+          </Link>
+          <Link href="/demo" className="lp-press lp-btn lp-btn-ghost">
+            Ver a prévia
           </Link>
         </div>
       </div>

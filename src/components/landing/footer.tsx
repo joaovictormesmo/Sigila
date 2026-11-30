@@ -14,7 +14,9 @@ const COLUMNS = [
     title: "Conta",
     links: [
       { href: "/entrar", label: "Entrar" },
-      { href: "/cadastro", label: "Criar conta" },
+      { href: "/cadastro", label: "Teste de 14 dias" },
+      { href: "/planos", label: "Planos" },
+      { href: "/demo", label: "Prévia" },
       { href: "/painel", label: "Painel" },
       { href: "/agenda", label: "Agenda" },
     ],

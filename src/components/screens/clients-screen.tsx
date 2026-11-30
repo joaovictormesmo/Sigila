@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { canCreateClient } from "@/lib/plans/access";
 import { Banner, Button, Card, EmptyState, ExampleBadge, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
 import { emptyClient, openClient, type ClientSensitive } from "@/lib/crypto/records";
 import { encryptJson } from "@/lib/crypto/vault";
@@ -13,7 +14,7 @@ import type { ClientRow } from "@/lib/types";
 import { formatDateTime } from "@/lib/time";
 
 export function ClientsScreen() {
-  const { userId, vault } = useApp();
+  const { userId, vault, access } = useApp();
   const [rows, setRows] = useState<ClientRow[]>([]);
   const [opened, setOpened] = useState<Map<string, ClientSensitive>>(new Map());
   const [query, setQuery] = useState("");
@@ -119,6 +120,10 @@ export function ClientsScreen() {
               event.preventDefault();
               if (vault.status !== "unlocked" || !userId) {
                 setError("Abra o cofre para salvar a ficha.");
+                return;
+              }
+              if (!canCreateClient(rows.length, access.clientLimit)) {
+                setError("O plano Grátis guarda até 30 clientes. Os que já existem continuam só leitura. Veja os planos para cadastrar mais.");
                 return;
               }
               setBusy(true);
