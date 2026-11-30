@@ -1,5 +1,20 @@
-/** Versão dos textos jurídicos. Mude quando reescrever a política. */
-export const TERMS_VERSION = "rascunho-2026-11";
+/**
+ * Versão gravada na conta no cadastro. Mude quando reescrever a política ou os termos,
+ * e atualize LEGAL_UPDATED_LABEL na mesma alteração.
+ */
+export const TERMS_VERSION = "2026-11-30";
+
+/** Data de vigência mostrada nas páginas legais. */
+export const LEGAL_UPDATED_LABEL = "30 de novembro de 2026";
+
+/** Controlador dos dados da conta. Os textos jurídicos usam estes valores. */
+export const CONTROLLER = {
+  name: "João Victor Martins",
+  cpf: "361.403.698-78",
+  email: "suporte.sigilaapp@gmail.com",
+  forum: "Comarca de Jacareí - SP",
+  site: "https://sigila.vercel.app",
+} as const;
 
 export const APP_TIME_ZONE = "America/Sao_Paulo";
 

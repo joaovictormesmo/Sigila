@@ -27,20 +27,14 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
           <Link href="/termos" className="underline-offset-4 hover:text-accent hover:underline">
             Termos
           </Link>
+          <Link href="/privacidade#cookies" className="underline-offset-4 hover:text-accent hover:underline">
+            Cookies
+          </Link>
           <a className="underline-offset-4 hover:text-accent hover:underline" href="mailto:suporte.sigilaapp@gmail.com">
             suporte.sigilaapp@gmail.com
           </a>
         </div>
       </footer>
     </div>
-  );
-}
-
-export function DraftBanner() {
-  return (
-    <p className="mb-6 rounded-2xl border border-warn/30 bg-warn-bg px-4 py-3 text-sm leading-6 text-warn">
-      RASCUNHO — este texto não foi revisado por advogado. Troque antes de colocar o Sigila no ar
-      para clientes de verdade. Procure os trechos marcados com [PREENCHER].
-    </p>
   );
 }

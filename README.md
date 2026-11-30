@@ -15,7 +15,7 @@ A ideia do nome é o sigilo: anamnese, telefone da cliente e fotos são cifrados
 - Painel do negócio: receita do mês, material, lucro por serviço, contas a receber.
 - Financeiro pessoal: pró-labore, contas da casa e uma meta simples do mês.
 - Lembrete de WhatsApp: API oficial da Meta se você configurar o token; senão, um link `wa.me`.
-- LGPD no básico: política e termos em **rascunho**, checkbox no cadastro, exportar dados e apagar a conta.
+- LGPD no básico: política e termos publicados, checkbox no cadastro, exportar dados e apagar a conta.
 - Planos Grátis, Pro e Studio em `/planos`. Todo cadastro ganha 14 dias de Pro sem cartão. A prévia sem login fica em `/demo`.
 
 ## Planos e teste
@@ -34,7 +34,7 @@ Rode também a migração `supabase/migrations/20261130180000_subscriptions.sql`
 | --- | --- |
 | Asaas e Mercado Pago | A interface `charge()` existe em `src/lib/payments/gateway.ts`. Ela **não** chama a API, mesmo com a chave no ambiente. Quem confirma o pagamento é você, na tela de recebimentos. |
 | WhatsApp Cloud API | Sem `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID`, nada é enviado. O app devolve um link para você mandar a mensagem. |
-| Textos jurídicos | `/privacidade` e `/termos` estão marcados como rascunho. Troque e peça revisão antes de usar com clientes reais. |
+| Textos jurídicos | `/privacidade` e `/termos` descrevem o aplicativo como ele funciona hoje. Ainda vale uma revisão de advogado: isto não é parecer. |
 | Dados de exemplo | O botão **Carregar exemplo** no painel grava linhas fictícias marcadas com `is_example`. O arquivo `supabase/seed.example.sql` explica por que a ficha **não** entra em SQL puro: senão o nome ficaria legível no banco. |
 
 ## O que você precisa ter
@@ -112,7 +112,7 @@ Abra [http://localhost:3000](http://localhost:3000).
 
 ### 7. Criar a sua conta de teste
 
-1. **Criar conta**. Marque o checkbox da política e dos termos (ainda são rascunho).
+1. **Criar conta**. Marque o checkbox da política e dos termos.
 2. No passo do estúdio, escolha o nome e o link (`/b/seu-nome`).
 3. Crie a **frase-senha do cofre**. Ela não é a senha de login. Leia o aviso: se perder a frase, as fichas não voltam.
 4. No painel, **Abrir cofre** se a página pedir a frase de novo (atualizar a página sempre pede).
@@ -168,7 +168,7 @@ Dinheiro é sempre `*_cents`. R$ 10,50 é o número `1050`.
 
 ## Próximos passos
 
-1. Revisar política e termos com alguém da área e tirar a faixa de rascunho.
+1. Pedir a um advogado que revise a política e os termos já publicados (região do banco, foro e base do art. 11).
 2. Ligar a confirmação de e-mail e um fluxo de “esqueci a senha de login” (isso não recupera o cofre).
 3. Implementar `charge()` do Asaas ou do Mercado Pago de verdade, mantendo o mesmo formato de resultado.
 4. Fila de lembretes com limite por dia quando a Cloud API estiver ligada. Hoje o telefone só atravessa o servidor nesse momento, e não é gravado.

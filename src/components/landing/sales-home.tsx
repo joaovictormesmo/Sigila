@@ -252,6 +252,9 @@ export function SalesHome() {
           <Link href="/termos" className="underline-offset-4 hover:text-accent hover:underline">
             Termos
           </Link>
+          <Link href="/privacidade#cookies" className="underline-offset-4 hover:text-accent hover:underline">
+            Cookies
+          </Link>
           <a className="underline-offset-4 hover:text-accent hover:underline" href={`mailto:${SUPPORT_EMAIL}`}>
             {SUPPORT_EMAIL}
           </a>

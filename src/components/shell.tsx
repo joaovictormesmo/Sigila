@@ -147,6 +147,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
         <OfflineNotice />
         <div className="px-4 py-6 md:px-8">{children}</div>
+        <footer className="mt-8 border-t border-line px-4 py-4 text-xs text-ink-soft md:px-8">
+          <div className="flex flex-wrap gap-4">
+            <Link href="/privacidade" className="underline-offset-4 hover:text-accent hover:underline">
+              Privacidade
+            </Link>
+            <Link href="/termos" className="underline-offset-4 hover:text-accent hover:underline">
+              Termos
+            </Link>
+            <Link href="/privacidade#cookies" className="underline-offset-4 hover:text-accent hover:underline">
+              Cookies
+            </Link>
+          </div>
+        </footer>
       </div>
       <UnlockDialog open={unlockOpen} onClose={() => setUnlockOpen(false)} />
     </div>

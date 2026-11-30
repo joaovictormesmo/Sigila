@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { Banner, Button, Field, TextInput } from "@/components/ui";
@@ -246,8 +247,13 @@ export function BookingScreen({ slug }: { slug: string }) {
           {busy ? "Enviando…" : "Pedir horário"}
         </Button>
         <p className="text-xs leading-5 text-ink-soft">
-          Seu nome e telefone são cifrados neste aparelho antes de serem enviados. O estúdio abre
-          com a chave dele.
+          Seu nome, WhatsApp e e-mail são cifrados neste aparelho antes de serem enviados. Quem
+          decide sobre esses dados é o estúdio com quem você está agendando. O Sigila guarda o
+          pedido já cifrado e não lê o conteúdo. Leia a{" "}
+          <Link href="/privacidade" className="underline">
+            Política de Privacidade
+          </Link>
+          .
         </p>
       </form>
     </main>
