@@ -1,0 +1,188 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useApp } from "@/components/app-provider";
+import { Logo } from "@/components/logo";
+import { WorkHoursEditor } from "@/components/work-hours-editor";
+import { Banner, Button, Field, Select, TextInput } from "@/components/ui";
+import { PROFESSIONS } from "@/lib/constants";
+import { createVault } from "@/lib/crypto/vault";
+import { humanizeError } from "@/lib/errors";
+import { createClient } from "@/lib/supabase/client";
+import type { Profile } from "@/lib/types";
+import { DEFAULT_WORK_HOURS, isValidInterval, slugify, type WorkHours } from "@/lib/work-hours";
+
+export function OnboardingScreen() {
+  const { profile, userId, rememberUnlock, replaceProfile } = useApp();
+  const router = useRouter();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [businessName, setBusinessName] = useState("");
+  const [profession, setProfession] = useState("manicure");
+  const [phone, setPhone] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [hours, setHours] = useState<WorkHours>(DEFAULT_WORK_HOURS);
+  const [passphrase, setPassphrase] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [ack, setAck] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const link = slugTouched ? slug : slugify(businessName);
+
+  return (
+    <div>
+      <Logo />
+      <h1 className="mt-6 font-serif text-4xl">Vamos abrir o estúdio</h1>
+      <p className="mt-2 text-sm text-ink-soft">Passo {step} de 2</p>
+      {step === 1 ? (
+        <form
+          className="mt-6 grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const nextSlug = slugify(link);
+            if (nextSlug.length < 3) {
+              setError("O link precisa ter pelo menos 3 letras ou números.");
+              return;
+            }
+            const invalidDay = Object.values(hours).some((intervals) =>
+              intervals.some((interval) => !isValidInterval(interval)),
+            );
+            if (invalidDay) {
+              setError("Confira o expediente: o fim precisa ser depois do início.");
+              return;
+            }
+            setSlug(nextSlug);
+            setError(null);
+            setStep(2);
+          }}
+        >
+          <Field label="Nome do estúdio">
+            <TextInput
+              required
+              value={businessName}
+              onChange={(event) => setBusinessName(event.target.value)}
+            />
+          </Field>
+          <Field label="Profissão">
+            <Select value={profession} onChange={(event) => setProfession(event.target.value)}>
+              {PROFESSIONS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Telefone do estúdio" hint="Este número pode aparecer para você. Não é a ficha da cliente.">
+            <TextInput value={phone} onChange={(event) => setPhone(event.target.value)} />
+          </Field>
+          <Field label="Link de agendamento" hint="Suas clientes abrem este endereço. Só letras minúsculas e hífen.">
+            <TextInput
+              value={link}
+              onChange={(event) => {
+                setSlugTouched(true);
+                setSlug(slugify(event.target.value));
+              }}
+            />
+          </Field>
+          <p className="text-sm text-ink-soft">sigila.app/b/{link || "seu-estudio"}</p>
+          <div>
+            <p className="mb-2 text-sm font-medium">Expediente</p>
+            <WorkHoursEditor value={hours} onChange={setHours} />
+          </div>
+          {error ? <Banner tone="danger">{error}</Banner> : null}
+          <Button type="submit">Continuar</Button>
+        </form>
+      ) : (
+        <form
+          className="mt-6 grid gap-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!profile || !userId) return;
+            if (passphrase.length < 10) {
+              setError("Use pelo menos 10 caracteres na frase-senha.");
+              return;
+            }
+            if (passphrase !== confirm) {
+              setError("As duas frases não são iguais.");
+              return;
+            }
+            if (!ack) {
+              setError("Confirme que entendeu: sem a frase, as fichas não voltam.");
+              return;
+            }
+            setBusy(true);
+            setError(null);
+            try {
+              const supabase = createClient();
+              if (!supabase) throw new Error("Supabase não configurado.");
+              const created = await createVault(passphrase);
+              const nextSlug = slugify(link);
+              const payload = {
+                business_name: businessName.trim(),
+                profession,
+                phone: phone.trim() || null,
+                slug: nextSlug,
+                work_hours: hours,
+                timezone: "America/Sao_Paulo",
+                onboarding_completed: true,
+                booking_enabled: true,
+                kdf_salt: created.record.saltB64,
+                kdf_iterations: created.record.iterations,
+                public_key_spki: created.record.publicKeySpkiB64,
+                encrypted_private_key: created.record.encryptedPrivateKeyB64,
+                private_key_iv: created.record.privateKeyIvB64,
+              };
+              const { error: updateError } = await supabase.from("profiles").update(payload).eq("id", userId);
+              if (updateError) throw updateError;
+              const next: Profile = { ...profile, ...payload, phone: payload.phone };
+              replaceProfile(next);
+              rememberUnlock(created.keys);
+              router.push("/painel");
+            } catch (caught) {
+              setError(humanizeError(caught));
+              setBusy(false);
+            }
+          }}
+        >
+          <Banner tone="warn">
+            A frase-senha não é a senha de login. Ela não sai deste navegador e não tem botão de
+            esqueci. Se perder, a anamnese e as fotos ficam ilegíveis para sempre.
+          </Banner>
+          <Field label="Frase-senha do cofre" hint="Uma frase longa que só você sabe. Mínimo de 10 caracteres.">
+            <TextInput
+              type="password"
+              autoComplete="new-password"
+              value={passphrase}
+              onChange={(event) => setPassphrase(event.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Repita a frase">
+            <TextInput
+              type="password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              required
+            />
+          </Field>
+          <label className="flex items-start gap-2 text-sm leading-6">
+            <input type="checkbox" className="mt-1" checked={ack} onChange={(event) => setAck(event.target.checked)} />
+            <span>Entendi que se eu perder a frase-senha, ninguém recupera as fichas e as fotos.</span>
+          </label>
+          {error ? <Banner tone="danger">{error}</Banner> : null}
+          <div className="flex gap-2">
+            <Button type="button" variant="secondary" onClick={() => setStep(1)}>
+              Voltar
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {busy ? "Gerando o cofre…" : "Criar cofre e entrar"}
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

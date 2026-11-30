@@ -1,0 +1,104 @@
+import type { AppointmentStatus, PaymentMethod, PaymentStatus } from "@/lib/constants";
+import type { WorkHours } from "@/lib/work-hours";
+
+export type Profile = {
+  id: string;
+  full_name: string;
+  business_name: string;
+  slug: string | null;
+  profession: string | null;
+  phone: string | null;
+  booking_enabled: boolean;
+  onboarding_completed: boolean;
+  lgpd_consent_at: string | null;
+  terms_version: string | null;
+  timezone: string;
+  work_hours: WorkHours;
+  kdf_salt: string | null;
+  kdf_iterations: number | null;
+  public_key_spki: string | null;
+  encrypted_private_key: string | null;
+  private_key_iv: string | null;
+};
+
+export type ServiceRow = {
+  id: string;
+  name: string;
+  duration_minutes: number;
+  price_cents: number;
+  material_cost_cents: number;
+  active: boolean;
+  is_example: boolean;
+};
+
+export type ClientRow = {
+  id: string;
+  ciphertext: string;
+  iv: string;
+  is_example: boolean;
+  created_at: string;
+};
+
+export type PhotoRow = {
+  id: string;
+  storage_path: string;
+  iv: string;
+  meta_ciphertext: string;
+  meta_iv: string;
+  created_at: string;
+};
+
+export type AppointmentRow = {
+  id: string;
+  client_id: string | null;
+  service_id: string | null;
+  starts_at: string;
+  ends_at: string;
+  status: AppointmentStatus;
+  price_cents: number;
+  material_cost_cents: number;
+  contact_scheme: "aes" | "hybrid" | null;
+  contact_ciphertext: string | null;
+  contact_iv: string | null;
+  contact_wrapped_key: string | null;
+  notes_ciphertext: string | null;
+  notes_iv: string | null;
+  is_example: boolean;
+};
+
+export type PaymentRow = {
+  id: string;
+  appointment_id: string | null;
+  amount_cents: number;
+  method: PaymentMethod | null;
+  status: PaymentStatus;
+  paid_at: string | null;
+  is_example: boolean;
+};
+
+export type ProLaboreRow = {
+  id: string;
+  amount_cents: number;
+  transferred_on: string;
+  note: string | null;
+  is_example: boolean;
+};
+
+export type ExpenseRow = {
+  id: string;
+  description: string;
+  category: string;
+  amount_cents: number;
+  due_on: string;
+  paid: boolean;
+  paid_on: string | null;
+  is_example: boolean;
+};
+
+export type GoalRow = {
+  id: string;
+  month: string;
+  label: string;
+  target_cents: number;
+  is_example: boolean;
+};

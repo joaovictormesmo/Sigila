@@ -1,0 +1,427 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PaymentMethod } from "@/lib/constants";
+import { manualCharge } from "@/lib/payments/gateway";
+
+function unwrap<T>(result: { data: T; error: { message: string } | null }): T {
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+export async function listServices(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase
+      .from("services")
+      .select("*")
+      .eq("professional_id", userId)
+      .order("name"),
+  );
+}
+
+export async function saveService(
+  supabase: SupabaseClient,
+  input: {
+    id?: string;
+    professionalId: string;
+    name: string;
+    durationMinutes: number;
+    priceCents: number;
+    materialCostCents: number;
+    active: boolean;
+  },
+) {
+  const payload = {
+    professional_id: input.professionalId,
+    name: input.name,
+    duration_minutes: input.durationMinutes,
+    price_cents: input.priceCents,
+    material_cost_cents: input.materialCostCents,
+    active: input.active,
+  };
+  if (input.id) {
+    return unwrap(
+      await supabase.from("services").update(payload).eq("id", input.id).select("*").single(),
+    );
+  }
+  return unwrap(await supabase.from("services").insert(payload).select("*").single());
+}
+
+export async function deleteService(supabase: SupabaseClient, id: string) {
+  unwrap(await supabase.from("services").delete().eq("id", id).select("id"));
+}
+
+export async function listClients(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase
+      .from("clients")
+      .select("*")
+      .eq("professional_id", userId)
+      .order("created_at", { ascending: false }),
+  );
+}
+
+export async function insertClient(
+  supabase: SupabaseClient,
+  input: {
+    professionalId: string;
+    ciphertextB64: string;
+    ivB64: string;
+    isExample?: boolean;
+  },
+) {
+  return unwrap(
+    await supabase
+      .from("clients")
+      .insert({
+        professional_id: input.professionalId,
+        ciphertext: input.ciphertextB64,
+        iv: input.ivB64,
+        is_example: input.isExample ?? false,
+      })
+      .select("*")
+      .single(),
+  );
+}
+
+export async function updateClientCipher(
+  supabase: SupabaseClient,
+  id: string,
+  ciphertextB64: string,
+  ivB64: string,
+) {
+  return unwrap(
+    await supabase
+      .from("clients")
+      .update({ ciphertext: ciphertextB64, iv: ivB64 })
+      .eq("id", id)
+      .select("*")
+      .single(),
+  );
+}
+
+export async function deleteClient(supabase: SupabaseClient, id: string) {
+  unwrap(await supabase.from("clients").delete().eq("id", id).select("id"));
+}
+
+export async function listPhotos(supabase: SupabaseClient, clientId: string) {
+  return unwrap(
+    await supabase
+      .from("client_photos")
+      .select("*")
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: false }),
+  );
+}
+
+export async function insertPhoto(supabase: SupabaseClient, input: {
+  id: string;
+  professionalId: string;
+  clientId: string;
+  storagePath: string;
+  ivB64: string;
+  metaCiphertextB64: string;
+  metaIvB64: string;
+}) {
+  return unwrap(
+    await supabase
+      .from("client_photos")
+      .insert({
+        id: input.id,
+        professional_id: input.professionalId,
+        client_id: input.clientId,
+        storage_path: input.storagePath,
+        iv: input.ivB64,
+        meta_ciphertext: input.metaCiphertextB64,
+        meta_iv: input.metaIvB64,
+      })
+      .select("*")
+      .single(),
+  );
+}
+
+export async function deletePhoto(supabase: SupabaseClient, id: string, storagePath: string) {
+  const removed = await supabase.storage.from("fichas").remove([storagePath]);
+  if (removed.error) throw removed.error;
+  unwrap(await supabase.from("client_photos").delete().eq("id", id).select("id"));
+}
+
+export async function listAppointments(
+  supabase: SupabaseClient,
+  userId: string,
+  startIso?: string,
+  endIso?: string,
+) {
+  let query = supabase
+    .from("appointments")
+    .select("*")
+    .eq("professional_id", userId)
+    .order("starts_at");
+  if (startIso) query = query.gte("starts_at", startIso);
+  if (endIso) query = query.lt("starts_at", endIso);
+  return unwrap(await query);
+}
+
+export async function createAppointment(
+  supabase: SupabaseClient,
+  input: {
+    professionalId: string;
+    clientId: string | null;
+    serviceId: string;
+    startsAt: string;
+    endsAt: string;
+    priceCents: number;
+    materialCostCents: number;
+    contactCipher: { ciphertextB64: string; ivB64: string } | null;
+    notesCipher: { ciphertextB64: string; ivB64: string } | null;
+    isExample?: boolean;
+    status?: string;
+  },
+) {
+  const appointment = unwrap(
+    await supabase
+      .from("appointments")
+      .insert({
+        professional_id: input.professionalId,
+        client_id: input.clientId,
+        service_id: input.serviceId,
+        starts_at: input.startsAt,
+        ends_at: input.endsAt,
+        status: input.status ?? "agendado",
+        price_cents: input.priceCents,
+        material_cost_cents: input.materialCostCents,
+        contact_scheme: input.contactCipher ? "aes" : null,
+        contact_ciphertext: input.contactCipher?.ciphertextB64 ?? null,
+        contact_iv: input.contactCipher?.ivB64 ?? null,
+        notes_ciphertext: input.notesCipher?.ciphertextB64 ?? null,
+        notes_iv: input.notesCipher?.ivB64 ?? null,
+        is_example: input.isExample ?? false,
+      })
+      .select("*")
+      .single(),
+  );
+
+  const payment = await supabase.from("payments").insert({
+    professional_id: input.professionalId,
+    appointment_id: appointment.id,
+    amount_cents: input.priceCents,
+    status: "pendente",
+    gateway: "manual",
+    is_example: input.isExample ?? false,
+  });
+  if (payment.error) {
+    await supabase.from("appointments").delete().eq("id", appointment.id);
+    throw payment.error;
+  }
+  return appointment;
+}
+
+export async function updateAppointment(
+  supabase: SupabaseClient,
+  id: string,
+  patch: Record<string, unknown>,
+) {
+  return unwrap(
+    await supabase.from("appointments").update(patch).eq("id", id).select("*").single(),
+  );
+}
+
+export async function cancelAppointment(supabase: SupabaseClient, appointmentId: string) {
+  unwrap(
+    await supabase
+      .from("appointments")
+      .update({ status: "cancelado" })
+      .eq("id", appointmentId)
+      .select("id"),
+  );
+  await supabase
+    .from("payments")
+    .update({ status: "cancelado" })
+    .eq("appointment_id", appointmentId)
+    .eq("status", "pendente");
+}
+
+export async function listPayments(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase
+      .from("payments")
+      .select("*")
+      .eq("professional_id", userId)
+      .order("created_at", { ascending: false }),
+  );
+}
+
+/** Passa pelo gateway manual. Pix/cartão/dinheiro viram "pago"; fiado continua pendente. */
+export async function applyPaymentMethod(
+  supabase: SupabaseClient,
+  payment: { id: string; amount_cents: number },
+  method: PaymentMethod,
+) {
+  const result = manualCharge({
+    amountCents: payment.amount_cents,
+    description: "Atendimento",
+    method,
+    externalReference: payment.id,
+  });
+  if (result.status === "nao_configurado") {
+    throw new Error(result.message);
+  }
+  unwrap(
+    await supabase
+      .from("payments")
+      .update({
+        method,
+        status: result.status,
+        paid_at: result.status === "pago" ? new Date().toISOString() : null,
+        gateway: result.gateway,
+        gateway_ref: result.gatewayRef,
+      })
+      .eq("id", payment.id)
+      .select("id"),
+  );
+  return result;
+}
+
+export async function listProLabore(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase
+      .from("pro_labore")
+      .select("*")
+      .eq("professional_id", userId)
+      .order("transferred_on", { ascending: false }),
+  );
+}
+
+export async function insertProLabore(
+  supabase: SupabaseClient,
+  input: { professionalId: string; amountCents: number; transferredOn: string; note: string; isExample?: boolean },
+) {
+  return unwrap(
+    await supabase
+      .from("pro_labore")
+      .insert({
+        professional_id: input.professionalId,
+        amount_cents: input.amountCents,
+        transferred_on: input.transferredOn,
+        note: input.note || null,
+        is_example: input.isExample ?? false,
+      })
+      .select("*")
+      .single(),
+  );
+}
+
+export async function deleteById(supabase: SupabaseClient, table: string, id: string) {
+  unwrap(await supabase.from(table).delete().eq("id", id).select("id"));
+}
+
+export async function listExpenses(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase
+      .from("personal_expenses")
+      .select("*")
+      .eq("professional_id", userId)
+      .order("due_on", { ascending: false }),
+  );
+}
+
+export async function insertExpense(
+  supabase: SupabaseClient,
+  input: {
+    professionalId: string;
+    description: string;
+    category: string;
+    amountCents: number;
+    dueOn: string;
+    isExample?: boolean;
+  },
+) {
+  return unwrap(
+    await supabase
+      .from("personal_expenses")
+      .insert({
+        professional_id: input.professionalId,
+        description: input.description,
+        category: input.category,
+        amount_cents: input.amountCents,
+        due_on: input.dueOn,
+        is_example: input.isExample ?? false,
+      })
+      .select("*")
+      .single(),
+  );
+}
+
+export async function setExpensePaid(
+  supabase: SupabaseClient,
+  id: string,
+  paid: boolean,
+  paidOn: string | null,
+) {
+  unwrap(
+    await supabase
+      .from("personal_expenses")
+      .update({ paid, paid_on: paid ? paidOn : null })
+      .eq("id", id)
+      .select("id"),
+  );
+}
+
+export async function listGoals(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase.from("personal_goals").select("*").eq("professional_id", userId),
+  );
+}
+
+export async function upsertGoal(
+  supabase: SupabaseClient,
+  input: {
+    professionalId: string;
+    month: string;
+    label: string;
+    targetCents: number;
+    isExample?: boolean;
+  },
+) {
+  return unwrap(
+    await supabase
+      .from("personal_goals")
+      .upsert(
+        {
+          professional_id: input.professionalId,
+          month: input.month,
+          label: input.label,
+          target_cents: input.targetCents,
+          is_example: input.isExample ?? false,
+        },
+        { onConflict: "professional_id,month,label" },
+      )
+      .select("*")
+      .single(),
+  );
+}
+
+export async function bookPublic(
+  supabase: SupabaseClient,
+  input: {
+    slug: string;
+    serviceId: string;
+    startsAt: string;
+    ciphertextB64: string;
+    ivB64: string;
+    wrappedKeyB64: string;
+  },
+) {
+  return unwrap(
+    await supabase.rpc("create_public_booking", {
+      p_slug: input.slug,
+      p_service_id: input.serviceId,
+      p_starts_at: input.startsAt,
+      p_contact_ciphertext: input.ciphertextB64,
+      p_contact_iv: input.ivB64,
+      p_contact_wrapped_key: input.wrappedKeyB64,
+    }),
+  );
+}
+
+export async function fetchPublicProfessional(supabase: SupabaseClient, slug: string) {
+  return unwrap(await supabase.rpc("get_public_professional", { p_slug: slug }));
+}

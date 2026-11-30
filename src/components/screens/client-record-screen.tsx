@@ -1,0 +1,302 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useApp } from "@/components/app-provider";
+import { Banner, Button, Card, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
+import { asClientSensitive, emptyClient, openClient, type ClientSensitive, type PhotoMeta } from "@/lib/crypto/records";
+import { decryptBytes, decryptJson, encryptBytes, encryptJson } from "@/lib/crypto/vault";
+import {
+  deleteClient,
+  deletePhoto,
+  insertPhoto,
+  listAppointments,
+  listPhotos,
+  updateClientCipher,
+} from "@/lib/data/queries";
+import { humanizeError } from "@/lib/errors";
+import { formatBRL } from "@/lib/money";
+import { createClient } from "@/lib/supabase/client";
+import type { AppointmentRow, PhotoRow } from "@/lib/types";
+import { formatDateTime } from "@/lib/time";
+import { useRouter } from "next/navigation";
+
+/** Cópia com ArrayBuffer próprio. O TypeScript não aceita todo Uint8Array dentro de Blob. */
+function bytesToCopy(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
+export function ClientRecordScreen({ clientId }: { clientId: string }) {
+  const { userId, vault } = useApp();
+  const router = useRouter();
+  const [form, setForm] = useState<ClientSensitive>(emptyClient());
+  const [loaded, setLoaded] = useState(false);
+  const [history, setHistory] = useState<AppointmentRow[]>([]);
+  const [photos, setPhotos] = useState<PhotoRow[]>([]);
+  const [preview, setPreview] = useState<{ id: string; url: string; name: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview.url);
+    };
+  }, [preview]);
+
+  useEffect(() => {
+    if (!userId || vault.status !== "unlocked") return;
+    const supabase = createClient();
+    if (!supabase) return;
+    const aesKey = vault.aesKey;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const clientResult = await supabase.from("clients").select("*").eq("id", clientId).maybeSingle();
+        if (clientResult.error) throw clientResult.error;
+        if (!clientResult.data) throw new Error("Ficha não encontrada.");
+        const sensitive = await openClient(aesKey, clientResult.data.ciphertext, clientResult.data.iv);
+        const [appointments, photoRows] = await Promise.all([
+          listAppointments(supabase, userId),
+          listPhotos(supabase, clientId),
+        ]);
+        if (cancelled) return;
+        setForm(asClientSensitive(sensitive));
+        setHistory((appointments as AppointmentRow[]).filter((row) => row.client_id === clientId));
+        setPhotos(photoRows as PhotoRow[]);
+        setLoaded(true);
+      } catch (caught) {
+        if (!cancelled) setError(humanizeError(caught));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, vault, clientId]);
+
+  if (vault.status !== "unlocked") {
+    return (
+      <div>
+        <PageHeader title="Ficha" lede="Abra o cofre para ler e editar esta ficha." />
+        <Banner tone="warn">O conteúdo não desce pronto do servidor. Sem a frase-senha, esta tela fica em branco de propósito.</Banner>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title={form.name || "Ficha"}
+        lede="Tudo que você salvar aqui é cifrado antes de sair do navegador."
+        action={
+          <Link href="/clientes" className="text-sm underline">
+            Voltar
+          </Link>
+        }
+      />
+      {error ? (
+        <div className="mb-4">
+          <Banner tone="danger">{error}</Banner>
+        </div>
+      ) : null}
+      <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+        <Card>
+          <form
+            className="grid gap-3"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (vault.status !== "unlocked") return;
+              setBusy(true);
+              setError(null);
+              try {
+                const supabase = createClient();
+                if (!supabase) return;
+                const cipher = await encryptJson(vault.aesKey, form);
+                await updateClientCipher(supabase, clientId, cipher.ciphertextB64, cipher.ivB64);
+              } catch (caught) {
+                setError(humanizeError(caught));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <Field label="Nome">
+              <TextInput value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required />
+            </Field>
+            <Field label="WhatsApp">
+              <TextInput value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
+            </Field>
+            <Field label="E-mail">
+              <TextInput value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+            </Field>
+            <Field label="Nascimento">
+              <TextInput type="date" value={form.birthdate} onChange={(event) => setForm({ ...form, birthdate: event.target.value })} />
+            </Field>
+            <Field label="Endereço">
+              <TextInput value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} />
+            </Field>
+            <Field label="Anamnese e observações">
+              <TextArea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={!loaded || busy}>
+                {busy ? "Cifrando…" : "Salvar ficha"}
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={async () => {
+                  if (!window.confirm("Apagar esta ficha e as fotos dela?")) return;
+                  const supabase = createClient();
+                  if (!supabase) return;
+                  try {
+                    for (const photo of photos) {
+                      await deletePhoto(supabase, photo.id, photo.storage_path);
+                    }
+                    await deleteClient(supabase, clientId);
+                    router.push("/clientes");
+                  } catch (caught) {
+                    setError(humanizeError(caught));
+                  }
+                }}
+              >
+                Apagar ficha
+              </Button>
+            </div>
+          </form>
+        </Card>
+        <div className="grid gap-4">
+          <Card>
+            <h2 className="font-serif text-2xl">Fotos</h2>
+            <p className="mt-1 text-sm text-ink-soft">O arquivo sobe cifrado. O Storage não vê a imagem.</p>
+            <input
+              className="mt-3 block w-full text-sm"
+              type="file"
+              accept="image/*"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (!file || vault.status !== "unlocked" || !userId) return;
+                if (file.size > 8 * 1024 * 1024) {
+                  setError("A foto precisa ter no máximo 8 MB.");
+                  return;
+                }
+                setBusy(true);
+                setError(null);
+                try {
+                  const supabase = createClient();
+                  if (!supabase) return;
+                  const encrypted = await encryptBytes(vault.aesKey, new Uint8Array(await file.arrayBuffer()));
+                  const meta = await encryptJson(vault.aesKey, {
+                    mime: file.type || "image/jpeg",
+                    filename: file.name,
+                  } satisfies PhotoMeta);
+                  const id = crypto.randomUUID();
+                  const path = `${userId}/${clientId}/${id}.bin`;
+                  const uploaded = await supabase.storage
+                    .from("fichas")
+                    .upload(path, new Blob([bytesToCopy(encrypted.ciphertext)]), {
+                      contentType: "application/octet-stream",
+                      upsert: false,
+                    });
+                  if (uploaded.error) throw uploaded.error;
+                  await insertPhoto(supabase, {
+                    id,
+                    professionalId: userId,
+                    clientId,
+                    storagePath: path,
+                    ivB64: encrypted.ivB64,
+                    metaCiphertextB64: meta.ciphertextB64,
+                    metaIvB64: meta.ivB64,
+                  });
+                  setPhotos((current) => [
+                    {
+                      id,
+                      storage_path: path,
+                      iv: encrypted.ivB64,
+                      meta_ciphertext: meta.ciphertextB64,
+                      meta_iv: meta.ivB64,
+                      created_at: new Date().toISOString(),
+                    },
+                    ...current,
+                  ]);
+                } catch (caught) {
+                  setError(humanizeError(caught));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+            <ul className="mt-3 grid gap-2">
+              {photos.map((photo) => (
+                <li key={photo.id} className="flex items-center justify-between gap-2 text-sm">
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={async () => {
+                      if (vault.status !== "unlocked") return;
+                      const supabase = createClient();
+                      if (!supabase) return;
+                      const downloaded = await supabase.storage.from("fichas").download(photo.storage_path);
+                      if (downloaded.error || !downloaded.data) {
+                        setError(humanizeError(downloaded.error));
+                        return;
+                      }
+                      const plain = await decryptBytes(
+                        vault.aesKey,
+                        new Uint8Array(await downloaded.data.arrayBuffer()),
+                        photo.iv,
+                      );
+                      const meta = await decryptJson<PhotoMeta>(vault.aesKey, photo.meta_ciphertext, photo.meta_iv);
+                      if (preview) URL.revokeObjectURL(preview.url);
+                      setPreview({
+                        id: photo.id,
+                        url: URL.createObjectURL(new Blob([bytesToCopy(plain)], { type: meta.mime || "image/jpeg" })),
+                        name: meta.filename || "foto",
+                      });
+                    }}
+                  >
+                    Ver
+                  </button>
+                  <button
+                    type="button"
+                    className="text-danger"
+                    onClick={async () => {
+                      const supabase = createClient();
+                      if (!supabase) return;
+                      await deletePhoto(supabase, photo.id, photo.storage_path);
+                      setPhotos((current) => current.filter((item) => item.id !== photo.id));
+                      if (preview?.id === photo.id) {
+                        URL.revokeObjectURL(preview.url);
+                        setPreview(null);
+                      }
+                    }}
+                  >
+                    Apagar
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {preview ? (
+              // A foto só existe decifrada nesta aba. next/image não serve blob: da memória.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={preview.url} alt={preview.name} className="mt-3 w-full rounded-2xl" />
+            ) : null}
+          </Card>
+          <Card>
+            <h2 className="font-serif text-2xl">Histórico</h2>
+            <ul className="mt-3 grid gap-2 text-sm">
+              {history.length === 0 ? <li className="text-ink-soft">Nenhum horário ligado a esta ficha.</li> : null}
+              {history.map((row) => (
+                <li key={row.id}>
+                  {formatDateTime(row.starts_at)} · {formatBRL(row.price_cents)} · {row.status}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
