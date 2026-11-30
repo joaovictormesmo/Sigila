@@ -1,10 +1,11 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { useEffect, useRef } from "react";
+import { easeOut } from "@/components/motion/ease";
 import { formatBRL } from "@/lib/money";
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const ease = easeOut;
 
 export function Reveal({
   children,
@@ -49,15 +50,25 @@ export function Pressable({
 export function CountUp({ cents }: { cents: number }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
-  const [value, setValue] = useState(cents);
+  const inView = useInView(ref, { once: true, margin: "0px" });
+  const mv = useMotionValue(reduce ? cents : 0);
+  const rounded = useTransform(mv, (value) => formatBRL(Math.round(value)));
 
   useEffect(() => {
-    setValue(cents);
-    if (!inView || reduce) return;
-  }, [inView, cents, reduce]);
+    if (!inView) return;
+    if (reduce) {
+      mv.set(cents);
+      return;
+    }
+    const controls = animate(mv, cents, { duration: 0.8, ease });
+    return () => controls.stop();
+  }, [inView, cents, reduce, mv]);
 
-  return <span ref={ref}>{formatBRL(value)}</span>;
+  return (
+    <span ref={ref}>
+      <motion.span>{rounded}</motion.span>
+    </span>
+  );
 }
 
 export function GrowBar({

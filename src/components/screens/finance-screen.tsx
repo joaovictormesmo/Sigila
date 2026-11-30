@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
-import { Banner, Button, Card, EmptyState, PageHeader, TextInput } from "@/components/ui";
+import { CountUp } from "@/components/motion/reveal";
+import { Banner, Button, Card, EmptyState, PageHeader, Skeleton, TextInput } from "@/components/ui";
 import { listAppointments, listPayments, listProLabore, listServices } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
 import {
@@ -27,11 +28,15 @@ export function FinanceScreen() {
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [transfers, setTransfers] = useState<ProLaboreRow[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!userId) return;
     const supabase = createClient();
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     void Promise.all([
       listAppointments(supabase, userId),
@@ -45,9 +50,11 @@ export function FinanceScreen() {
         setPayments(nextPayments as PaymentRow[]);
         setServices(nextServices as ServiceRow[]);
         setTransfers(nextTransfers as ProLaboreRow[]);
+        setLoading(false);
       })
       .catch((caught) => {
         if (!cancelled) setError(humanizeError(caught));
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -95,32 +102,44 @@ export function FinanceScreen() {
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
-      <p className="mb-4 text-sm capitalize text-ink-soft">{formatMonth(safeYear, safeMonth)}</p>
+      <p className="mb-4 text-sm text-ink-soft capitalize">{formatMonth(safeYear, safeMonth)}</p>
+      {loading ? (
+        <div className="grid gap-3 md:grid-cols-3" aria-busy="true" aria-label="Carregando o caixa">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+      ) : revenue === 0 && receivablesTotal(financePayments) === 0 ? (
+        <EmptyState title="Caixa zerado neste mês">
+          Quando um atendimento for marcado como pago, a entrada aparece aqui. As contas da casa continuam em Pessoal.
+        </EmptyState>
+      ) : (
       <div className="grid gap-3 md:grid-cols-3">
         <Card>
           <p className="text-sm text-ink-soft">Entradas</p>
-          <p className="font-serif text-3xl">{formatBRL(revenue)}</p>
+          <p className="font-sans text-3xl font-bold tracking-tight"><CountUp cents={revenue} /></p>
         </Card>
         <Card>
           <p className="text-sm text-ink-soft">A receber</p>
-          <p className="font-serif text-3xl">{formatBRL(receivablesTotal(financePayments))}</p>
+          <p className="font-sans text-3xl font-bold tracking-tight"><CountUp cents={receivablesTotal(financePayments)} /></p>
         </Card>
         <Card>
           <p className="text-sm text-ink-soft">Material</p>
-          <p className="font-serif text-3xl">{formatBRL(material)}</p>
+          <p className="font-sans text-3xl font-bold tracking-tight"><CountUp cents={material} /></p>
         </Card>
         <Card>
           <p className="text-sm text-ink-soft">Lucro dos serviços</p>
-          <p className="font-serif text-3xl">{formatBRL(revenue - material)}</p>
+          <p className="font-sans text-3xl font-bold tracking-tight"><CountUp cents={revenue - material} /></p>
         </Card>
         <Card>
           <p className="text-sm text-ink-soft">Caixa após pró-labore</p>
-          <p className="font-serif text-3xl">{formatBRL(businessCash({ revenueCents: revenue, materialCents: material, proLaboreCents: proLabore }))}</p>
+          <p className="font-sans text-3xl font-bold tracking-tight"><CountUp cents={businessCash({ revenueCents: revenue, materialCents: material, proLaboreCents: proLabore })} /></p>
         </Card>
       </div>
+      )}
       <p className="mt-3 text-sm text-ink-soft">Fiado em aberto, somando todos os meses: {formatBRL(receivablesTotal(financePayments))}.</p>
       <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl">Lucro por serviço</h2>
+        <h2 className="font-sans text-2xl font-bold tracking-tight">Lucro por serviço</h2>
         <Button
           variant="secondary"
           onClick={() => {

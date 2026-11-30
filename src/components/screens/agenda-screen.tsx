@@ -1,7 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { SigilaLock } from "@/components/brand/sigila-lock";
+import { CountUp } from "@/components/motion/reveal";
+import { useToast } from "@/components/motion/toast";
 import { track } from "@/lib/analytics";
 import {
   Banner,
@@ -57,7 +61,8 @@ function weekStart(date: string) {
 type Opened = { name: string; phone: string; notes: string };
 
 export function AgendaScreen() {
-  const { userId, vault, access } = useApp();
+  const { userId, vault, access, profile } = useApp();
+  const toast = useToast();
   const [day, setDay] = useState(todayInputValue());
   const [view, setView] = useState<"dia" | "semana">("dia");
   const [loading, setLoading] = useState(true);
@@ -71,6 +76,8 @@ export function AgendaScreen() {
   const [error, setError] = useState<string | null>(null);
   const [editor, setEditor] = useState<AppointmentRow | "new" | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [closedDay, setClosedDay] = useState<string | null>(null);
+  const today = todayInputValue();
 
   useEffect(() => {
     if (!userId) return;
@@ -217,7 +224,7 @@ export function AgendaScreen() {
         <Button variant="secondary" onClick={() => setDay(addCalendarDays(day, -1))}>
           Dia anterior
         </Button>
-        <Button variant="secondary" onClick={() => setDay(todayInputValue())}>
+        <Button variant={day === today ? "primary" : "secondary"} onClick={() => setDay(today)}>
           Hoje
         </Button>
         <Button variant="secondary" onClick={() => setDay(addCalendarDays(day, 1))}>
@@ -225,6 +232,22 @@ export function AgendaScreen() {
         </Button>
         <TextInput type="date" className="max-w-44" value={day} onChange={(event) => setDay(event.target.value)} />
       </div>
+      {view === "dia" ? (
+        <DayCash
+          day={day}
+          isToday={day === today}
+          slug={profile?.slug ?? null}
+          cents={appointments.reduce((sum, row) => {
+            const payment = payments.find((item) => item.appointment_id === row.id && item.status === "pago");
+            return sum + (payment?.amount_cents ?? 0);
+          }, 0)}
+          open={closedDay !== day}
+          onClose={() => {
+            setClosedDay(day);
+            toast("Caixa do dia conferido. Nada foi lançado de novo.");
+          }}
+        />
+      ) : null}
       {error ? (
         <div className="mb-4">
           <Banner tone="danger">{error}</Banner>
@@ -304,7 +327,7 @@ export function AgendaScreen() {
                     <p className="text-sm text-ink-soft">
                       {formatTime(row.starts_at)} – {formatTime(row.ends_at)} · {APPOINTMENT_STATUS[row.status]}
                     </p>
-                    <h2 className="font-serif text-2xl">
+                    <h2 className="font-sans text-2xl font-bold tracking-tight">
                       {unlocked ? opened?.name || "Sem nome" : "Ficha protegida"}
                     </h2>
                     <p className="text-sm text-ink-soft">
@@ -389,7 +412,7 @@ export function AgendaScreen() {
       ) : null}
       <button
         type="button"
-        className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-semibold text-on-primary md:hidden"
+        className="press fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-11 items-center rounded-[40px] bg-primary px-4 font-semibold text-on-primary md:hidden"
         onClick={() => {
           if (!unlocked) {
             setError("Abra o cofre para gravar o nome da cliente.");
@@ -416,7 +439,78 @@ export function AgendaScreen() {
     if (!supabase) return;
     await applyPaymentMethod(supabase, payment, method);
     setReloadKey((value) => value + 1);
+    toast(method === "fiado" ? "Ficou em a receber." : "Recebimento anotado no atendimento.");
   }
+}
+
+function CopyLink({ path }: { path: string }) {
+  const toast = useToast();
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={() => {
+        const url = `${window.location.origin}${path}`;
+        void navigator.clipboard.writeText(url).then(
+          () => toast("Link copiado."),
+          () => toast("Não foi possível copiar. O link está em Ajustes."),
+        );
+      }}
+    >
+      Copiar link
+    </Button>
+  );
+}
+
+function DayCash({
+  day,
+  isToday,
+  slug,
+  cents,
+  open,
+  onClose,
+}: {
+  day: string;
+  isToday: boolean;
+  slug: string | null;
+  cents: number;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const link = slug ? `/b/${slug}` : null;
+  return (
+    <Card className="mb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-sm text-text-secondary">{isToday ? "Hoje" : formatDayLabel(day)}</p>
+          <h2 className="mt-1 font-sans text-xl font-bold tracking-tight">Caixa do dia</h2>
+          <p className="mt-1 max-w-md text-sm leading-6 text-text-secondary">
+            Soma do que já está pago neste dia. Fechar o caixa não lança de novo e não muda o financeiro.
+          </p>
+        </div>
+        {link ? (
+          <div className="flex flex-wrap gap-2">
+            <Link href={link} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline">
+              Link para a cliente
+            </Link>
+            <CopyLink path={link} />
+          </div>
+        ) : null}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-4">
+        <SigilaLock open={open} size={56} label={open ? "Caixa do dia aberto" : "Caixa do dia conferido"} />
+        {open ? (
+          <Button type="button" onClick={onClose}>
+            Fechar o caixa
+          </Button>
+        ) : (
+          <p className="font-sans text-3xl font-bold tracking-tight">
+            <CountUp cents={cents} />
+          </p>
+        )}
+      </div>
+    </Card>
+  );
 }
 
 function ReminderButton({

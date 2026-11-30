@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/components/motion/toast";
 import { Banner } from "@/components/ui";
 import { humanizeError } from "@/lib/errors";
 import { SUPPORT_EMAIL } from "@/lib/landing/content";
@@ -9,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_SETUP_MESSAGE } from "@/lib/supabase/env";
 
 export function WaitlistForm({ plan }: { plan: Extract<PlanId, "pro" | "studio"> }) {
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +51,11 @@ export function WaitlistForm({ plan }: { plan: Extract<PlanId, "pro" | "studio">
         }
         setDone(true);
         setBusy(false);
+        toast(
+          plan === "pro"
+            ? "E-mail anotado. Avisamos quando a cobrança do Pro abrir."
+            : "E-mail anotado. Avisamos quando a cobrança do Studio abrir.",
+        );
       }}
     >
       <label className="grid gap-1.5 text-sm">

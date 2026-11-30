@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { FirstSteps } from "@/components/onboarding/first-steps";
 import { TrialBanner } from "@/components/plan/gates";
-import { Banner, Button, Card, PageHeader } from "@/components/ui";
+import { Banner, Button, Card, PageHeader, Skeleton } from "@/components/ui";
 import { professionLabel } from "@/lib/constants";
 import { openContact } from "@/lib/crypto/records";
 import { clearExampleData, loadExampleData } from "@/lib/example-data";
@@ -39,6 +39,7 @@ export function DashboardScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!userId) return;
@@ -136,8 +137,12 @@ export function DashboardScreen() {
         const monthGoal = (goals as GoalRow[]).find((row) => row.month.startsWith(month));
         setGoal(monthGoal?.target_cents ?? 0);
         setHasExample(servs.some((row) => row.is_example) || rows.some((row) => row.is_example));
+        if (!cancelled) setLoading(false);
       } catch (caught) {
-        if (!cancelled) setError(humanizeError(caught));
+        if (!cancelled) {
+          setError(humanizeError(caught));
+          setLoading(false);
+        }
       }
     })();
     return () => {
@@ -185,6 +190,13 @@ export function DashboardScreen() {
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
+      {loading ? (
+        <div className="grid gap-3" aria-busy="true" aria-label="Carregando o painel">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-16" />
+        </div>
+      ) : (
+      <>
       <Reveal>
         <div className="grid gap-10 border-b border-line/80 pb-10 sm:grid-cols-[1.4fr_0.8fr] sm:items-end">
           <div>
@@ -212,6 +224,8 @@ export function DashboardScreen() {
           <GrowBar label="Mês anterior" valueLabel={formatBRL(previous)} ratio={previous / peak} />
         </div>
       </Reveal>
+      </>
+      )}
       <div className="mt-12 grid gap-8 lg:grid-cols-2">
         <Reveal>
           <Pressable>

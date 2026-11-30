@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { SigilaLock } from "@/components/brand/sigila-lock";
 import { Logo } from "@/components/logo";
 import { WorkHoursEditor } from "@/components/work-hours-editor";
 import { Banner, Button, Field, Select, TextInput } from "@/components/ui";
@@ -29,14 +30,29 @@ export function OnboardingScreen() {
   const [ack, setAck] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sealed, setSealed] = useState(false);
 
   const link = slugTouched ? slug : slugify(businessName);
 
   return (
     <div>
       <Logo />
-      <h1 className="mt-6 font-serif text-4xl">Vamos abrir o estúdio</h1>
-      <p className="mt-2 text-sm text-ink-soft">Passo {step} de 2</p>
+      <ol className="mt-6 grid grid-cols-2 gap-2 text-sm" aria-label="Passos">
+        <li className={`rounded-xl border px-3 py-2 ${step === 1 ? "border-accent font-semibold" : "border-border text-text-secondary"}`}>
+          1 · Estúdio
+        </li>
+        <li className={`rounded-xl border px-3 py-2 ${step === 2 ? "border-accent font-semibold" : "border-border text-text-secondary"}`}>
+          2 · Cofre
+        </li>
+      </ol>
+      <h1 className="mt-6 font-sans text-4xl font-bold tracking-tight">
+        {step === 1 ? "Vamos abrir o estúdio" : "Frase-senha do cofre"}
+      </h1>
+      <p className="mt-2 text-sm text-ink-soft">
+        {step === 1
+          ? "A conta já existe. A frase que tranca as fichas é o próximo passo, e não dá para redefinir."
+          : "Passo 2 de 2. Anote esta frase fora do celular. Sem ela, as fichas não abrem."}
+      </p>
       {step === 1 ? (
         <form
           className="mt-6 grid gap-4"
@@ -140,16 +156,25 @@ export function OnboardingScreen() {
               const next: Profile = { ...profile, ...payload, phone: payload.phone };
               replaceProfile(next);
               rememberUnlock(created.keys);
-              router.push("/painel");
+              setSealed(true);
+              const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              window.setTimeout(() => router.push("/painel"), reduce ? 0 : 1100);
             } catch (caught) {
               setError(humanizeError(caught));
               setBusy(false);
             }
           }}
         >
+          <div className="flex items-center gap-4">
+            <SigilaLock open={!sealed} size={72} label={sealed ? "Cofre fechado" : "Cofre ainda aberto"} />
+            <p className="text-sm leading-6 text-ink-soft">
+              {sealed ? "Cofre criado neste aparelho." : "Ao confirmar, o cadeado fecha. A frase não sai daqui."}
+            </p>
+          </div>
           <Banner tone="warn">
             Esta frase protege as fichas só neste aparelho. Ela não é a senha de entrar e não é enviada.
-            Se você esquecer, as fichas não abrem. Não há chave de recuperação nesta versão.
+            Se você esquecer, as fichas não abrem. Não há chave de recuperação nesta versão. Anote ou
+            exporte uma cópia em Ajustes enquanto ainda lembra.
           </Banner>
           <Field label="Frase-senha do cofre" hint="Uma frase longa que só você sabe. Mínimo de 10 caracteres.">
             <TextInput

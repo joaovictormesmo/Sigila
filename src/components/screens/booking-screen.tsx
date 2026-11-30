@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
-import { Banner, Button, Field, TextInput } from "@/components/ui";
+import { Banner, Button, Field, Skeleton, TextInput } from "@/components/ui";
 import { freeSlots } from "@/lib/agenda/slots";
 import { professionLabel } from "@/lib/constants";
 import { hybridEncrypt, importPublicKeyFromSpkiB64 } from "@/lib/crypto/vault";
@@ -76,7 +76,11 @@ export function BookingScreen({ slug }: { slug: string }) {
   if (error && !payload) {
     return (
       <main className="mx-auto max-w-lg px-4 py-10">
-        <Banner tone="danger">{error}</Banner>
+        <Logo />
+        <h1 className="mt-6 font-sans text-3xl font-bold tracking-tight">Não foi possível abrir o link</h1>
+        <div className="mt-4">
+          <Banner tone="danger">{error}</Banner>
+        </div>
       </main>
     );
   }
@@ -84,7 +88,7 @@ export function BookingScreen({ slug }: { slug: string }) {
     return (
       <main className="mx-auto max-w-lg px-4 py-16">
         <Logo />
-        <h1 className="mt-6 font-serif text-4xl">Link indisponível</h1>
+        <h1 className="mt-6 font-sans text-4xl font-bold tracking-tight">Link indisponível</h1>
         <p className="mt-2 text-sm text-ink-soft">Este estúdio não está recebendo agendamentos.</p>
       </main>
     );
@@ -95,7 +99,7 @@ export function BookingScreen({ slug }: { slug: string }) {
         <Logo />
         {done ? (
           <>
-            <h1 className="mt-6 font-serif text-3xl">Horário pedido</h1>
+            <h1 className="mt-6 font-sans text-3xl font-bold tracking-tight">Horário pedido</h1>
             <p className="mt-3 text-base leading-7">
               {done.service} em {done.when}. O estúdio vê o pedido na agenda. Guarde esta tela se
               quiser lembrar.
@@ -113,7 +117,11 @@ export function BookingScreen({ slug }: { slug: string }) {
             ) : null}
           </>
         ) : (
-          <p className="mt-6 text-sm text-ink-soft">Carregando horários…</p>
+          <div className="mt-6 grid gap-3" aria-busy="true" aria-label="Carregando horários">
+            <Skeleton className="h-10 w-48" />
+            <Skeleton className="h-16" />
+            <Skeleton className="h-16" />
+          </div>
         )}
       </main>
     );
@@ -138,7 +146,7 @@ export function BookingScreen({ slug }: { slug: string }) {
       <p className="mt-6 text-xs uppercase tracking-[0.16em] text-clay-deep">
         {professionLabel(payload.profession)}
       </p>
-      <h1 className="font-serif text-4xl">{payload.business_name}</h1>
+      <h1 className="font-sans text-4xl font-bold tracking-tight">{payload.business_name}</h1>
       <p className="mt-2 text-sm text-ink-soft">Escolha o serviço, o dia e um horário livre.</p>
       {error ? (
         <div className="mt-4">
@@ -154,8 +162,9 @@ export function BookingScreen({ slug }: { slug: string }) {
               setServiceId(item.id);
               setSlot(null);
             }}
-            className={`rounded-2xl border px-4 py-3 text-left ${
-              item.id === serviceId ? "border-pine bg-moss" : "border-line bg-card"
+            aria-pressed={item.id === serviceId}
+            className={`min-h-16 rounded-2xl border px-4 py-3 text-left ${
+              item.id === serviceId ? "border-sage bg-surface" : "border-line bg-card"
             }`}
           >
             <span className="font-medium">{item.name}</span>
@@ -165,7 +174,7 @@ export function BookingScreen({ slug }: { slug: string }) {
           </button>
         ))}
       </div>
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
+      <div className="mt-6 flex snap-x gap-2 overflow-x-auto pb-2">
         {days.map((item) => (
           <button
             key={item}
@@ -174,7 +183,8 @@ export function BookingScreen({ slug }: { slug: string }) {
               setDay(item);
               setSlot(null);
             }}
-            className={`inline-flex min-h-11 shrink-0 items-center rounded-2xl px-3 text-base ${item === day ? "bg-primary text-on-primary" : "bg-card"}`}
+            aria-pressed={item === day}
+            className={`inline-flex min-h-11 shrink-0 snap-start items-center rounded-2xl px-3 text-base ${item === day ? "bg-primary text-on-primary" : "bg-card"}`}
           >
             {formatDayLabel(item).split(",")[0]}
           </button>
@@ -189,6 +199,7 @@ export function BookingScreen({ slug }: { slug: string }) {
             key={item}
             type="button"
             onClick={() => setSlot(item)}
+            aria-pressed={item === slot}
             className={`min-h-11 rounded-xl text-base ${item === slot ? "bg-primary text-on-primary" : "bg-card"}`}
           >
             {formatTime(item)}
@@ -243,9 +254,14 @@ export function BookingScreen({ slug }: { slug: string }) {
         <Field label="E-mail (opcional)">
           <TextInput type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
         </Field>
-        <Button type="submit" disabled={busy || !slot}>
+        <Button type="submit" disabled={busy || !slot} aria-describedby={slot ? undefined : "escolha-horario"}>
           {busy ? "Enviando…" : "Pedir horário"}
         </Button>
+        {!slot ? (
+          <p id="escolha-horario" className="text-sm text-text-secondary">
+            Escolha um horário livre para enviar o pedido.
+          </p>
+        ) : null}
         <p className="text-xs leading-5 text-ink-soft">
           Seu nome, WhatsApp e e-mail são cifrados neste aparelho antes de serem enviados. Quem
           decide sobre esses dados é o estúdio com quem você está agendando. O Sigila guarda o

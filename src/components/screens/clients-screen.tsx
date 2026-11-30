@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { useToast } from "@/components/motion/toast";
 import { canCreateClient, clientMode } from "@/lib/plans/access";
 import { Banner, Button, Card, EmptyState, ExampleBadge, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
 import { emptyClient, openClient, type ClientSensitive } from "@/lib/crypto/records";
@@ -15,6 +16,7 @@ import { formatDateTime } from "@/lib/time";
 
 export function ClientsScreen() {
   const { userId, vault, access } = useApp();
+  const toast = useToast();
   const [rows, setRows] = useState<ClientRow[]>([]);
   const [opened, setOpened] = useState<Map<string, ClientSensitive>>(new Map());
   const [query, setQuery] = useState("");
@@ -113,14 +115,16 @@ export function ClientsScreen() {
           />
           {visible.length === 0 ? (
             <EmptyState
-              title="Nenhuma ficha"
+              title={query.trim() ? "Nenhuma ficha com esse nome" : "Nenhuma ficha ainda"}
               action={
-                <a href="#nova-ficha" className="inline-flex min-h-11 items-center text-accent underline">
-                  Cadastrar a primeira
-                </a>
+                query.trim() ? undefined : (
+                  <a href="#nova-ficha" className="inline-flex min-h-11 items-center font-semibold text-accent underline">
+                    Cadastrar a primeira
+                  </a>
+                )
               }
             >
-              Quando você cadastrar, ela aparece aqui.
+              {query.trim() ? "Tente outro nome. A busca só olha o que já abriu neste aparelho." : "Quando você cadastrar, ela aparece aqui."}
             </EmptyState>
           ) : (
             visible.map((row) => (
@@ -142,7 +146,7 @@ export function ClientsScreen() {
           )}
         </div>
         <Card>
-          <h2 id="nova-ficha" className="font-serif text-2xl">Nova ficha</h2>
+          <h2 id="nova-ficha" className="font-sans font-bold tracking-tight text-2xl">Nova ficha</h2>
           <form
             className="mt-4 grid gap-3"
             onSubmit={async (event) => {
@@ -168,6 +172,7 @@ export function ClientsScreen() {
                 });
                 setForm(emptyClient());
                 setReloadKey((value) => value + 1);
+                toast("Ficha cifrada neste aparelho.");
               } catch (caught) {
                 setError(humanizeError(caught));
               } finally {

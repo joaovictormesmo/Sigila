@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { SigilaLock } from "@/components/brand/sigila-lock";
+import { CountUp, GrowBar } from "@/components/motion/reveal";
+import { useToast } from "@/components/motion/toast";
 import { ExampleBadge } from "@/components/ui";
 import { SiteFrame } from "@/components/site-frame";
 import { track } from "@/lib/analytics";
@@ -27,6 +30,7 @@ export function DemoScreen() {
   const [debtLabel, setDebtLabel] = useState("Pacote em aberto");
   const [debtAmount, setDebtAmount] = useState("50,00");
   const [formError, setFormError] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     track("demo");
@@ -47,6 +51,7 @@ export function DemoScreen() {
       ...current,
       { id: nextDemoId(), time, title: clean, detail: "marcado agora nesta prévia" },
     ]);
+    toast("Horário de exemplo marcado. Nada foi gravado.");
   }
 
   function addMoney(kind: "recebido" | "fiado") {
@@ -61,6 +66,7 @@ export function DemoScreen() {
       ...current,
       { id: nextDemoId(), kind, label, amountCents: cents, materialCents: 0, month: "atual" },
     ]);
+    toast(kind === "recebido" ? "Recebimento de exemplo anotado." : "Fiado de exemplo anotado.");
   }
 
   return (
@@ -70,7 +76,7 @@ export function DemoScreen() {
           <p className="text-sm font-medium uppercase tracking-[0.14em] text-text-faint">Prévia</p>
           <ExampleBadge />
         </div>
-        <h1 className="mt-3 font-serif text-3xl tracking-tight sm:text-4xl">Um dia no sigila, sem criar conta.</h1>
+        <h1 className="mt-3 font-sans text-3xl font-bold tracking-tight sm:text-4xl">Um dia no sigila, sem criar conta.</h1>
         <p className="mt-3 max-w-xl text-lg leading-8 text-text-secondary">
           Tudo que aparece aqui é fictício e está marcado como exemplo. Nada é gravado. O faturamento, o lucro e a
           barra do mês saem dos mesmos lançamentos.
@@ -131,16 +137,27 @@ export function DemoScreen() {
             <h2 className="text-lg font-medium">Ficha</h2>
             <ExampleBadge />
           </div>
-          <p className="mt-3 font-mono text-sm break-all text-text-faint">EXEMPLO · ciphertext:v1:8f3a…c2e</p>
-          {opened ? (
-            <p className="mt-3 text-base leading-7">
-              EXEMPLO FICTÍCIO — alergia a esmalte vermelho. Na conta de verdade este texto só aparece depois da
-              senha do cofre, neste navegador.
-            </p>
-          ) : (
+          <div className="mt-4 flex items-start gap-4">
+            <SigilaLock
+              open={opened}
+              size={64}
+              label={opened ? "Cofre de exemplo aberto" : "Cofre de exemplo fechado"}
+            />
+            <div className="min-w-0 flex-1">
+              {opened ? (
+                <p className="text-base leading-7">
+                  EXEMPLO FICTÍCIO — alergia a esmalte vermelho. Na conta de verdade este texto só aparece depois da
+                  senha do cofre, neste navegador.
+                </p>
+              ) : (
+                <p className="font-mono text-sm break-all text-text-faint">EXEMPLO · ciphertext:v1:8f3a…c2e</p>
+              )}
+            </div>
+          </div>
+          {opened ? null : (
             <button
               type="button"
-              className="mt-3 inline-flex min-h-11 items-center rounded-full bg-fill px-4 font-semibold"
+              className="press mt-4 inline-flex min-h-11 items-center rounded-[40px] bg-primary px-4 font-semibold text-on-primary"
               onClick={() => setOpened(true)}
             >
               Simular abertura do cofre
@@ -212,22 +229,28 @@ export function DemoScreen() {
           </form>
         </section>
 
-        {formError ? <p className="mt-4 text-base text-danger">{formError}</p> : null}
+        {formError ? (
+          <p className="mt-4 text-base text-danger" role="alert">
+            {formError}
+          </p>
+        ) : null}
 
         <section className="mt-10 border-t border-border pt-8" aria-live="polite">
           <div className="flex items-center gap-3">
             <p className="text-sm tracking-[0.14em] text-text-faint uppercase">Faturamento do mês</p>
             <ExampleBadge />
           </div>
-          <p className="mt-2 font-serif text-4xl tracking-tight">{formatBRL(summary.atual.revenueCents)}</p>
+          <p className="mt-2 font-sans text-4xl font-bold tracking-tight">
+            <CountUp cents={summary.atual.revenueCents} />
+          </p>
           <p className="mt-2 text-base text-text-secondary">
-            Mês anterior {formatBRL(summary.anterior.revenueCents)} · lucro {formatBRL(summary.atual.profitCents)} · a
-            receber {formatBRL(summary.aReceberCents)}
+            Mês anterior {formatBRL(summary.anterior.revenueCents)} · lucro <CountUp cents={summary.atual.profitCents} /> · a
+            receber <CountUp cents={summary.aReceberCents} />
           </p>
           <div className="mt-6 max-w-md">
-            <Bar label="Este mês" cents={summary.atual.revenueCents} ratio={summary.atual.revenueCents / peak} />
+            <GrowBar label="Este mês" valueLabel={formatBRL(summary.atual.revenueCents)} ratio={summary.atual.revenueCents / peak} />
             <div className="mt-3">
-              <Bar label="Mês anterior" cents={summary.anterior.revenueCents} ratio={summary.anterior.revenueCents / peak} />
+              <GrowBar label="Mês anterior" valueLabel={formatBRL(summary.anterior.revenueCents)} ratio={summary.anterior.revenueCents / peak} />
             </div>
           </div>
         </section>
@@ -241,20 +264,5 @@ export function DemoScreen() {
         </div>
       </div>
     </SiteFrame>
-  );
-}
-
-function Bar({ label, cents, ratio }: { label: string; cents: number; ratio: number }) {
-  const width = `${Math.max(0, Math.min(100, Math.round(ratio * 100)))}%`;
-  return (
-    <div>
-      <div className="mb-1.5 flex justify-between gap-3 text-sm text-text-secondary">
-        <span>{label}</span>
-        <span>{formatBRL(cents)}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-fill">
-        <div className="h-full rounded-full bg-accent" style={{ width }} />
-      </div>
-    </div>
   );
 }

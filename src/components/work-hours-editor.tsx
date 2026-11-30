@@ -15,7 +15,7 @@ export function WorkHoursEditor({
         const interval = value[day.key][0];
         const enabled = Boolean(interval);
         return (
-          <div key={day.key} className="grid grid-cols-[8.5rem_1fr_1fr] items-center gap-2 text-sm">
+          <div key={day.key} className="grid grid-cols-1 items-center gap-2 text-sm sm:grid-cols-[8.5rem_1fr_1fr]">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -32,7 +32,7 @@ export function WorkHoursEditor({
               disabled={!enabled}
               value={interval?.start ?? "09:00"}
               aria-label={`Início de ${day.label}`}
-              className="rounded-xl border border-line bg-card px-2 py-1.5 disabled:opacity-40"
+              className="min-h-11 rounded-xl border border-line bg-card px-2 py-2 disabled:opacity-40"
               onChange={(event) => {
                 if (!interval) return;
                 onChange({ ...value, [day.key]: [{ ...interval, start: event.target.value }] });
@@ -43,7 +43,7 @@ export function WorkHoursEditor({
               disabled={!enabled}
               value={interval?.end ?? "18:00"}
               aria-label={`Fim de ${day.label}`}
-              className="rounded-xl border border-line bg-card px-2 py-1.5 disabled:opacity-40"
+              className="min-h-11 rounded-xl border border-line bg-card px-2 py-2 disabled:opacity-40"
               onChange={(event) => {
                 if (!interval) return;
                 onChange({ ...value, [day.key]: [{ ...interval, end: event.target.value }] });
