@@ -85,6 +85,15 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
     };
   }, [userId, vault, clientId, access.clientLimit]);
 
+  if (vault.status === "loading" || (vault.status === "unlocked" && !loaded && !error)) {
+    return (
+      <div aria-busy="true">
+        <PageHeader title="Ficha" lede="Abrindo a ficha neste aparelho…" />
+        <div className="h-40 animate-pulse rounded-3xl bg-fill" />
+      </div>
+    );
+  }
+
   if (vault.status !== "unlocked") {
     return (
       <div>

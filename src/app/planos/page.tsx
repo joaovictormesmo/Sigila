@@ -15,7 +15,7 @@ export default function PlanosPage() {
           ou R$ 29,90 se você fechar o ano. Os 14 dias de teste não pedem cartão.
         </p>
         <div className="mt-8">
-          <PricingTable checkout />
+          <PricingTable />
         </div>
         <p className="mt-6 text-sm text-text-secondary">
           Quer ver antes de criar a conta? <Link href="/demo" className="underline">Abrir a prévia</Link>

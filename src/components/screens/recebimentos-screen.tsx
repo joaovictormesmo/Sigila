@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { Banner, Button, Card, EmptyState, PageHeader } from "@/components/ui";
@@ -111,7 +112,12 @@ export function RecebimentosScreen() {
       <section className="mb-6">
         <h2 className="mb-3 font-serif text-2xl">Quem deve</h2>
         {fiado.length === 0 ? (
-          <EmptyState title="Ninguém no fiado">Quando marcar um atendimento como fiado, a pessoa aparece aqui.</EmptyState>
+          <EmptyState
+            title="Ninguém no fiado"
+            action={<Link href="/agenda" className="inline-flex min-h-11 items-center text-accent underline">Abrir a agenda</Link>}
+          >
+            Quando marcar um atendimento como fiado, a pessoa aparece aqui.
+          </EmptyState>
         ) : (
           <div className="grid gap-3">
             {fiado.map((item) => {

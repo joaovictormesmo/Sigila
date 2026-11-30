@@ -12,7 +12,7 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
           <Link href="/entrar" className="rounded-full px-3 py-2 text-ink-soft hover:text-ink">
             Entrar
           </Link>
-          <Link href="/cadastro" className="rounded-full bg-pine px-4 py-2 font-medium text-white">
+          <Link href="/cadastro" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-medium text-on-primary">
             Criar conta
           </Link>
         </nav>
@@ -20,16 +20,19 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16">{children}</main>
       <footer className="border-t border-line/80 px-4 py-6 text-sm text-ink-soft">
         <div className="mx-auto flex max-w-5xl flex-wrap gap-4">
-          <span>Sigila · fuso de Brasília · valores em real</span>
-          <Link href="/privacidade" className="underline">
+          <span className="lowercase">sigila · fuso de Brasília · valores em real</span>
+          <Link href="/privacidade" className="underline-offset-4 hover:text-accent hover:underline">
             Privacidade
           </Link>
-          <Link href="/termos" className="underline">
+          <Link href="/termos" className="underline-offset-4 hover:text-accent hover:underline">
             Termos
           </Link>
-          <Link href="/privacidade#cookies" className="underline">
+          <Link href="/privacidade#cookies" className="underline-offset-4 hover:text-accent hover:underline">
             Cookies
           </Link>
+          <a className="underline-offset-4 hover:text-accent hover:underline" href="mailto:suporte.sigilaapp@gmail.com">
+            suporte.sigilaapp@gmail.com
+          </a>
         </div>
       </footer>
     </div>

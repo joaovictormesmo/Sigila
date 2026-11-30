@@ -10,6 +10,7 @@ import { hybridEncrypt, importPublicKeyFromSpkiB64 } from "@/lib/crypto/vault";
 import { bookPublic, fetchPublicProfessional } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
 import { formatBRL } from "@/lib/money";
+import { buildWaMeLink } from "@/lib/whatsapp/sender";
 import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_SETUP_MESSAGE } from "@/lib/supabase/env";
 import { addCalendarDays, formatDayLabel, formatTime, todayInputValue } from "@/lib/time";
@@ -25,6 +26,7 @@ type PublicService = {
 type PublicPayload = {
   business_name: string;
   profession: string | null;
+  phone: string | null;
   work_hours: unknown;
   public_key_spki: string;
   services: PublicService[];
@@ -42,7 +44,7 @@ export function BookingScreen({ slug }: { slug: string }) {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ service: string; when: string } | null>(null);
+  const [done, setDone] = useState<{ service: string; when: string; name: string } | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -93,11 +95,22 @@ export function BookingScreen({ slug }: { slug: string }) {
         <Logo />
         {done ? (
           <>
-            <h1 className="mt-6 font-serif text-4xl">Horário pedido</h1>
-            <p className="mt-3 text-sm leading-6">
+            <h1 className="mt-6 font-serif text-3xl">Horário pedido</h1>
+            <p className="mt-3 text-base leading-7">
               {done.service} em {done.when}. O estúdio vê o pedido na agenda. Guarde esta tela se
               quiser lembrar.
             </p>
+            {payload?.phone ? (
+              <a
+                className="mt-5 inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-semibold text-on-primary"
+                href={buildWaMeLink(
+                  payload.phone,
+                  `Oi! Pedi um horário de ${done.service} em ${done.when}. Meu nome é ${done.name}.`,
+                )}
+              >
+                Confirmar pelo WhatsApp
+              </a>
+            ) : null}
           </>
         ) : (
           <p className="mt-6 text-sm text-ink-soft">Carregando horários…</p>
@@ -161,7 +174,7 @@ export function BookingScreen({ slug }: { slug: string }) {
               setDay(item);
               setSlot(null);
             }}
-            className={`shrink-0 rounded-2xl px-3 py-2 text-sm ${item === day ? "bg-pine text-white" : "bg-card"}`}
+            className={`inline-flex min-h-11 shrink-0 items-center rounded-2xl px-3 text-base ${item === day ? "bg-primary text-on-primary" : "bg-card"}`}
           >
             {formatDayLabel(item).split(",")[0]}
           </button>
@@ -176,7 +189,7 @@ export function BookingScreen({ slug }: { slug: string }) {
             key={item}
             type="button"
             onClick={() => setSlot(item)}
-            className={`rounded-xl py-3 text-sm ${item === slot ? "bg-pine text-white" : "bg-card"}`}
+            className={`min-h-11 rounded-xl text-base ${item === slot ? "bg-primary text-on-primary" : "bg-card"}`}
           >
             {formatTime(item)}
           </button>
@@ -212,6 +225,7 @@ export function BookingScreen({ slug }: { slug: string }) {
             setDone({
               service: service.name,
               when: `${formatDayLabel(day)} às ${formatTime(slot)}`,
+              name: name.trim(),
             });
           } catch (caught) {
             setError(humanizeError(caught));

@@ -1,283 +1,302 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
+import { AppMockup } from "@/components/landing/app-mockup";
 import { Reveal } from "@/components/motion/reveal";
 import { PricingTable } from "@/components/pricing/pricing-table";
-import { PLANS, TRIAL_DAYS } from "@/lib/plans/config";
-import { formatBRL } from "@/lib/money";
+import { track } from "@/lib/analytics";
+import { HOW_IT_WORKS, SOCIAL_PROOF, SUPPORT_EMAIL, landingFaq } from "@/lib/landing/content";
+import { TRIAL_DAYS } from "@/lib/plans/config";
 
 const FEATURES = [
   {
-    title: "Agenda e link de marcação",
+    title: "Agenda",
     text: "O horário do dia e um link para a cliente marcar, sem planilha.",
-    icon: "calendar" as const,
   },
   {
-    title: "Fichas com criptografia",
+    title: "Fichas cifradas",
     text: "Anotações e fotos são cifradas neste aparelho. O servidor guarda só o texto ilegível.",
-    icon: "lock" as const,
   },
   {
-    title: "Recebimentos e fiado",
+    title: "Fiado e recebimentos",
     text: "Pix, cartão, dinheiro ou o que ficou para receber, no próprio atendimento.",
-    icon: "wallet" as const,
   },
   {
     title: "Negócio separado do pessoal",
     text: "O que entrou no serviço não se mistura com as contas da casa nem com o pró-labore.",
-    icon: "split" as const,
   },
 ];
 
 export function SalesHome() {
-  const pro = PLANS.pro;
-  const questions = [
-    {
-      q: "O teste pede cartão?",
-      a: `Não. São ${TRIAL_DAYS} dias do plano Pro, sem cartão.`,
-    },
-    {
-      q: "O que acontece quando o teste acaba?",
-      a: "A conta volta para o Grátis. O que você já guardou continua lá. Se passou do limite do Grátis, o excedente fica só para leitura.",
-    },
-    {
-      q: "E se eu não quiser continuar?",
-      a: "No teste não há cobrança para cancelar. Sem assinar, você fica no Grátis. Nada é apagado por isso.",
-    },
-    {
-      q: "Quem consegue ler as fichas?",
-      a: "Só quem tem a senha do cofre neste aparelho. O servidor guarda o texto cifrado. Sem a senha, nem o Sigila abre.",
-    },
-    {
-      q: "Como pago o plano?",
-      a: `O Pro custa ${formatBRL(pro.monthlyCents)} por mês, ou ${formatBRL(pro.annualPerMonthCents)} por mês no anual (${formatBRL(pro.annualCents)} no ano). A cobrança automática ainda não está ligada: o botão de assinar avisa isso, em vez de cobrar.`,
-    },
-  ];
+  const questions = landingFaq();
+
+  useEffect(() => {
+    track("visita");
+  }, []);
 
   return (
-    <div className="min-h-full scroll-smooth bg-paper text-ink motion-reduce:scroll-auto">
-      <header className="sticky top-0 z-10 border-b border-line/80 bg-paper/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:gap-6">
-          <Link href="/" className="inline-flex items-center gap-2 text-ink" aria-label="Sigila, página inicial">
+    <div className="min-h-full bg-background text-text-primary">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-on-primary"
+      >
+        Pular para o conteúdo
+      </a>
+      <header className="sticky top-0 z-20 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+          <Link href="/" className="inline-flex items-center gap-2" aria-label="sigila, página inicial">
             <Mark />
-            <span className="font-serif text-xl tracking-tight">Sigila</span>
+            <span className="font-serif text-xl tracking-tight lowercase">sigila</span>
           </Link>
-          <nav className="hidden items-center gap-5 text-sm text-ink-soft sm:flex" aria-label="Nesta página">
-            <a href="#como-funciona" className="hover:text-ink">
+          <nav className="flex items-center gap-4 text-base text-text-secondary" aria-label="Nesta página">
+            <a className="transition-colors duration-200 hover:text-accent" href="#como-funciona">
               Como funciona
             </a>
-            <a href="#precos" className="hover:text-ink">
+            <a className="transition-colors duration-200 hover:text-accent" href="#precos">
               Preços
             </a>
+            <a className="transition-colors duration-200 hover:text-accent" href="#perguntas">
+              Perguntas
+            </a>
           </nav>
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <Link href="/entrar" className="rounded-full px-3 py-2 text-sm text-ink-soft hover:text-ink">
+          <div className="ml-auto flex items-center gap-2">
+            <Link href="/entrar" className="inline-flex min-h-11 items-center rounded-full px-3 text-base text-text-secondary transition-colors duration-200 hover:text-text-primary">
               Entrar
             </Link>
             <Link
               href="/cadastro"
-              className="rounded-full bg-pine px-3 py-2 text-sm font-medium text-paper sm:px-4"
+              className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-base font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover"
             >
-              Começar teste grátis
+              Testar {TRIAL_DAYS} dias grátis
             </Link>
           </div>
         </div>
-        <nav className="flex justify-center gap-6 border-t border-line/70 px-4 py-2 text-sm text-ink-soft sm:hidden" aria-label="Nesta página">
-          <a href="#como-funciona">Como funciona</a>
-          <a href="#precos">Preços</a>
-        </nav>
       </header>
 
-      <main>
-        <section className="mx-auto grid max-w-5xl items-center gap-12 px-4 py-16 sm:py-24 md:grid-cols-[1.15fr_0.85fr] md:py-28">
+      <main id="conteudo">
+        <section className="mx-auto grid max-w-5xl items-center gap-12 px-4 py-16 sm:py-24 md:grid-cols-[1.1fr_0.9fr]">
           <Reveal>
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-text-faint">Para quem atende por conta própria</p>
-            <h1 className="mt-4 max-w-xl font-serif text-4xl leading-[1.15] tracking-tight sm:text-5xl">
-              Agenda, clientes e dinheiro do seu negócio num só lugar, com sigilo.
+            <p className="text-sm font-medium uppercase tracking-[0.16em] text-text-faint">Para quem atende por conta própria</p>
+            <h1 className="mt-4 max-w-xl font-serif text-3xl leading-[1.05] tracking-tight sm:text-4xl">
+              agenda, fichas e caixa. com sigilo.
             </h1>
-            <p className="mt-5 max-w-md text-base leading-7 text-ink-soft">
-              O dia, a ficha e o caixa, sem misturar com as contas da casa.
+            <p className="mt-5 max-w-md text-lg leading-8 text-text-secondary">
+              O dia, a ficha e o dinheiro do trabalho, sem misturar com as contas da casa.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/cadastro"
-                className="inline-flex h-12 items-center justify-center rounded-full bg-pine px-5 text-sm font-semibold text-paper"
+                className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-base font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover"
               >
-                Testar {TRIAL_DAYS} dias grátis, sem cartão
+                Testar {TRIAL_DAYS} dias grátis
               </Link>
-              <Link href="/demo" className="inline-flex h-12 items-center justify-center px-3 text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+              <Link
+                href="/demo"
+                className="inline-flex min-h-11 items-center justify-center rounded-full px-3 text-base font-medium text-accent underline-offset-4 hover:underline"
+              >
                 Ver demonstração
               </Link>
             </div>
           </Reveal>
           <Reveal delay={0.08}>
-            <HeroSketch />
+            <AppMockup />
           </Reveal>
         </section>
 
-        <section id="como-funciona" className="scroll-mt-28 border-t border-line/80">
+        <section aria-label="Por que confiar" className="border-t border-border">
+          <ul className="mx-auto grid max-w-5xl gap-4 px-4 py-8 sm:grid-cols-3">
+            {[
+              ["Sigilo no aparelho", "A ficha é cifrada antes de sair daqui."],
+              ["Sem cartão", `${TRIAL_DAYS} dias de Pro para testar.`],
+              ["Dados exportáveis", "Você baixa uma cópia e pode apagar a conta."],
+            ].map(([title, text]) => (
+              <li key={title} className="rounded-2xl border border-border bg-surface px-4 py-4">
+                <p className="font-medium">{title}</p>
+                <p className="mt-1 text-base leading-7 text-text-secondary">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="como-funciona" className="scroll-mt-28 border-t border-border">
           <div className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
             <Reveal>
-              <h2 className="font-serif text-3xl tracking-tight">O que o Sigila faz</h2>
+              <h2 className="font-serif text-3xl tracking-tight">Como funciona</h2>
             </Reveal>
-            <div className="mt-10 grid gap-10 sm:grid-cols-2">
-              {FEATURES.map((feature, index) => (
-                <Reveal key={feature.title} delay={index * 0.04}>
-                  <article className="max-w-md">
-                    <FeatureIcon name={feature.icon} />
-                    <h3 className="mt-4 text-lg font-semibold">{feature.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-ink-soft">{feature.text}</p>
-                  </article>
-                </Reveal>
+            <ol className="mt-10 grid gap-8 md:grid-cols-3">
+              {HOW_IT_WORKS.map((step, index) => (
+                <li key={step.title} className="rounded-3xl border border-border bg-surface p-5">
+                  <StepArt index={index} />
+                  <p className="mt-4 text-sm font-medium text-accent">Passo {index + 1}</p>
+                  <h3 className="mt-1 font-serif text-xl">{step.title}</h3>
+                  <p className="mt-2 text-base leading-7 text-text-secondary">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="border-t border-border">
+          <div className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
+            <h2 className="font-serif text-3xl tracking-tight">O que cabe no dia</h2>
+            <div className="mt-10 grid gap-4 sm:grid-cols-2">
+              {FEATURES.map((feature) => (
+                <article key={feature.title} className="rounded-3xl border border-border bg-surface p-5">
+                  <h3 className="font-serif text-xl">{feature.title}</h3>
+                  <p className="mt-2 text-base leading-7 text-text-secondary">{feature.text}</p>
+                </article>
               ))}
             </div>
-            <Reveal>
-              <p className="mt-14 text-sm text-ink-soft">Estética, beleza, personal e terapeutas.</p>
-            </Reveal>
+            <p className="mt-8 text-base text-text-secondary">Estética, beleza, personal e terapeutas.</p>
           </div>
         </section>
 
-        <section id="precos" className="scroll-mt-28 border-t border-line/80">
-          <div className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
-            <Reveal>
-              <h2 className="text-center font-serif text-3xl tracking-tight">Preços</h2>
-              <p className="mx-auto mt-3 max-w-lg text-center text-sm leading-6 text-ink-soft">
-                {TRIAL_DAYS} dias de Pro, sem cartão. Quando o teste acaba, a conta segue no Grátis.
-              </p>
-              <div className="mt-10">
-                <PricingTable />
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        <section className="border-t border-line/80">
-          <div className="mx-auto max-w-2xl px-4 py-20 sm:py-24">
-            <Reveal>
-              <h2 className="font-serif text-3xl tracking-tight">Sigilo</h2>
-              <div className="mt-5 space-y-3 text-sm leading-7 text-ink-soft">
-                <p>Anotações e fotos da ficha são cifradas neste aparelho, antes de saírem daqui.</p>
-                <p>A senha do cofre não é enviada. Se você a perder, nem o Sigila consegue abrir o texto.</p>
-                <p>Dá para exportar os seus dados e apagar a conta.</p>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        <section className="border-t border-line/80">
-          <div className="mx-auto max-w-2xl px-4 py-20 sm:py-24">
-            <Reveal>
-              <h2 className="font-serif text-3xl tracking-tight">Perguntas</h2>
-              <div className="mt-8 divide-y divide-line">
-                {questions.map((item) => (
-                  <details key={item.q} className="group py-4">
-                    <summary className="cursor-pointer list-none text-base font-medium [&::-webkit-details-marker]:hidden">
-                      <span className="flex items-center justify-between gap-4">
-                        {item.q}
-                        <span aria-hidden="true" className="text-text-faint group-open:hidden">
-                          +
-                        </span>
-                        <span aria-hidden="true" className="hidden text-text-faint group-open:inline">
-                          –
-                        </span>
-                      </span>
-                    </summary>
-                    <p className="mt-3 max-w-xl text-sm leading-6 text-ink-soft">{item.a}</p>
-                  </details>
+        {SOCIAL_PROOF && (SOCIAL_PROOF.userCount > 0 || SOCIAL_PROOF.quotes.length > 0) ? (
+          <section className="border-t border-border" aria-label="Quem usa">
+            <div className="mx-auto max-w-5xl px-4 py-20">
+              {SOCIAL_PROOF.userCount > 0 ? (
+                <p className="font-serif text-3xl tracking-tight">{SOCIAL_PROOF.userCount} profissionais já usam o sigila.</p>
+              ) : null}
+              <div className="mt-8 grid gap-4 md:grid-cols-2">
+                {SOCIAL_PROOF.quotes.map((quote) => (
+                  <blockquote key={quote.name} className="rounded-3xl border border-border bg-surface p-5">
+                    <p className="text-lg leading-8">“{quote.text}”</p>
+                    <footer className="mt-3 text-base text-text-secondary">
+                      {quote.name} · {quote.role}
+                    </footer>
+                  </blockquote>
                 ))}
               </div>
-            </Reveal>
-            <Reveal>
-              <div className="mt-14">
-                <h2 className="font-serif text-3xl tracking-tight">Comece pelo teste.</h2>
-                <Link
-                  href="/cadastro"
-                  className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-pine px-5 text-sm font-semibold text-paper"
-                >
-                  Testar {TRIAL_DAYS} dias grátis, sem cartão
-                </Link>
-              </div>
-            </Reveal>
+            </div>
+          </section>
+        ) : null}
+
+        <section id="sigilo" className="border-t border-border">
+          <div className="mx-auto max-w-3xl px-4 py-20 sm:py-24">
+            <h2 className="font-serif text-3xl tracking-tight">Sigilo, em linguagem simples</h2>
+            <div className="mt-8 grid gap-4">
+              <article className="rounded-3xl border border-border bg-surface p-5">
+                <h3 className="font-serif text-xl">O que acontece se eu trocar de celular?</h3>
+                <p className="mt-2 text-base leading-7 text-text-secondary">
+                  Você entra com o mesmo e-mail. A agenda e o caixa vêm junto. A senha do cofre você digita de novo
+                  neste aparelho. Ela não fica salva na conta.
+                </p>
+              </article>
+              <article className="rounded-3xl border border-border bg-surface p-5">
+                <h3 className="font-serif text-xl">E se eu esquecer a senha?</h3>
+                <p className="mt-2 text-base leading-7 text-text-secondary">
+                  A senha de entrar dá para redefinir por e-mail. A senha do cofre, não. Sem ela, as fichas e as fotos
+                  não abrem — nem o suporte consegue. Enquanto você lembra, exporte uma cópia em Ajustes.
+                </p>
+                <p className="mt-3 text-base leading-7 text-warning">
+                  Ainda não há chave de recuperação para imprimir ou baixar. Criar uma exigiria mudar como a senha vira
+                  a chave, e isso quebraria as fichas de quem já usa. O cofre fica como está.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="precos" className="scroll-mt-28 border-t border-border">
+          <div className="mx-auto max-w-5xl px-4 py-20 sm:py-24">
+            <h2 className="text-center font-serif text-3xl tracking-tight">Preços</h2>
+            <p className="mx-auto mt-3 max-w-lg text-center text-lg leading-8 text-text-secondary">
+              {TRIAL_DAYS} dias de Pro, sem cartão. Quando o teste acaba, a conta segue no Grátis. A cobrança do Pro
+              ainda não está ligada: a lista de espera guarda o seu e-mail.
+            </p>
+            <div className="mt-10">
+              <PricingTable />
+            </div>
+          </div>
+        </section>
+
+        <section id="perguntas" className="scroll-mt-28 border-t border-border">
+          <div className="mx-auto max-w-2xl px-4 py-20 sm:py-24">
+            <h2 className="font-serif text-3xl tracking-tight">Perguntas</h2>
+            <div className="mt-8 divide-y divide-border">
+              {questions.map((item) => (
+                <details key={item.q} className="group py-2">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
+                    {item.q}
+                    <span aria-hidden="true" className="text-text-faint group-open:hidden">
+                      +
+                    </span>
+                    <span aria-hidden="true" className="hidden text-text-faint group-open:inline">
+                      –
+                    </span>
+                  </summary>
+                  <p className="pb-3 text-base leading-7 text-text-secondary">{item.a}</p>
+                </details>
+              ))}
+            </div>
+            <div className="mt-14">
+              <h2 className="font-serif text-3xl tracking-tight">Comece pelo teste.</h2>
+              <Link
+                href="/cadastro"
+                className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-base font-semibold text-on-primary transition-colors duration-200 hover:bg-primary-hover"
+              >
+                Testar {TRIAL_DAYS} dias grátis
+              </Link>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line/80">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-8 text-sm text-ink-soft">
-          <span className="font-serif text-base text-ink">Sigila</span>
-          <Link href="/privacidade" className="underline-offset-4 hover:text-ink hover:underline">
+      <footer className="border-t border-border pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-8 text-base text-text-secondary">
+          <span className="font-serif text-lg text-text-primary lowercase">sigila</span>
+          <Link href="/privacidade" className="underline-offset-4 hover:text-accent hover:underline">
             Privacidade
           </Link>
-          <Link href="/termos" className="underline-offset-4 hover:text-ink hover:underline">
+          <Link href="/termos" className="underline-offset-4 hover:text-accent hover:underline">
             Termos
           </Link>
-          <Link href="/privacidade#cookies" className="underline-offset-4 hover:text-ink hover:underline">
+          <Link href="/privacidade#cookies" className="underline-offset-4 hover:text-accent hover:underline">
             Cookies
           </Link>
+          <a className="underline-offset-4 hover:text-accent hover:underline" href={`mailto:${SUPPORT_EMAIL}`}>
+            {SUPPORT_EMAIL}
+          </a>
         </div>
       </footer>
     </div>
   );
 }
 
-function HeroSketch() {
-  return (
-    <div aria-hidden="true" className="mx-auto w-full max-w-sm">
-      <div className="rounded-[28px] border border-line bg-surface px-6 py-7">
-        <div className="flex items-center justify-between text-xs tracking-wide text-text-faint">
-          <span>Ilustração</span>
-          <Mark />
-        </div>
-        <div className="mt-10 space-y-3">
-          <div className="h-2.5 w-2/3 rounded-full bg-fill" />
-          <div className="h-2.5 w-full rounded-full bg-fill" />
-          <div className="h-2.5 w-4/5 rounded-full bg-fill" />
-        </div>
-        <div className="mt-10 grid grid-cols-3 gap-2 text-center text-[11px] text-ink-soft">
-          {["Agenda", "Ficha", "Caixa"].map((label) => (
-            <div key={label} className="rounded-2xl bg-paper px-2 py-4">
-              {label}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Mark() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-ink">
-      <rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" strokeWidth="1.6" />
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="10" width="16" height="10" rx="2" stroke="#8FAF9A" strokeWidth="1.6" />
       <path d="M8 10V8a4 4 0 0 1 8 0v2" stroke="currentColor" strokeWidth="1.6" />
     </svg>
   );
 }
 
-function FeatureIcon({ name }: { name: (typeof FEATURES)[number]["icon"] }) {
-  const common = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", "aria-hidden": true } as const;
+function StepArt({ index }: { index: number }) {
+  const common = { width: 72, height: 56, viewBox: "0 0 72 56", fill: "none", "aria-hidden": true } as const;
   return (
-    <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-surface text-ink shadow-[0_0_0_1px_var(--color-border)]">
-      {name === "calendar" ? (
-        <svg {...common}>
-          <rect x="4" y="5" width="16" height="15" rx="2" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M8 3.5V7M16 3.5V7M4 10h16" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
+    <svg {...common}>
+      <rect x="1" y="1" width="70" height="54" rx="12" stroke="currentColor" className="text-border" />
+      {index === 0 ? (
+        <>
+          <rect x="16" y="16" width="22" height="24" rx="4" stroke="#8FAF9A" strokeWidth="1.6" />
+          <path d="M22 16v-2a6 6 0 0 1 12 0v2" stroke="currentColor" strokeWidth="1.6" />
+        </>
       ) : null}
-      {name === "lock" ? <Mark /> : null}
-      {name === "wallet" ? (
-        <svg {...common}>
-          <rect x="3" y="6" width="18" height="13" rx="2" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M3 10h18" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="16.5" cy="14.5" r="1" fill="currentColor" />
-        </svg>
+      {index === 1 ? (
+        <>
+          <rect x="12" y="14" width="28" height="28" rx="6" stroke="#8FAF9A" strokeWidth="1.6" />
+          <path d="M20 28h12M26 22v12" stroke="currentColor" strokeWidth="1.6" />
+        </>
       ) : null}
-      {name === "split" ? (
-        <svg {...common}>
-          <rect x="3.5" y="5" width="7" height="14" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
-          <rect x="13.5" y="5" width="7" height="14" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
-        </svg>
+      {index === 2 ? (
+        <>
+          <rect x="12" y="16" width="34" height="24" rx="6" stroke="#8FAF9A" strokeWidth="1.6" />
+          <path d="M12 24h34" stroke="currentColor" strokeWidth="1.6" />
+          <circle cx="38" cy="31" r="2" fill="#8FAF9A" />
+        </>
       ) : null}
-    </span>
+    </svg>
   );
 }

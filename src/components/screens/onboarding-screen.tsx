@@ -8,6 +8,7 @@ import { WorkHoursEditor } from "@/components/work-hours-editor";
 import { Banner, Button, Field, Select, TextInput } from "@/components/ui";
 import { PROFESSIONS } from "@/lib/constants";
 import { createVault } from "@/lib/crypto/vault";
+import { passphraseStrength } from "@/lib/passphrase";
 import { humanizeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
@@ -147,8 +148,8 @@ export function OnboardingScreen() {
           }}
         >
           <Banner tone="warn">
-            A frase-senha não é a senha de login. Ela não sai deste navegador e não tem botão de
-            esqueci. Se perder, a anamnese e as fotos ficam ilegíveis para sempre.
+            Esta frase protege as fichas só neste aparelho. Ela não é a senha de entrar e não é enviada.
+            Se você esquecer, as fichas não abrem. Não há chave de recuperação nesta versão.
           </Banner>
           <Field label="Frase-senha do cofre" hint="Uma frase longa que só você sabe. Mínimo de 10 caracteres.">
             <TextInput
@@ -159,6 +160,7 @@ export function OnboardingScreen() {
               required
             />
           </Field>
+          <PassphraseMeter value={passphrase} />
           <Field label="Repita a frase">
             <TextInput
               type="password"
@@ -183,6 +185,25 @@ export function OnboardingScreen() {
           </div>
         </form>
       )}
+    </div>
+  );
+}
+
+function PassphraseMeter({ value }: { value: string }) {
+  const strength = passphraseStrength(value);
+  return (
+    <div>
+      <div className="flex gap-1" aria-hidden="true">
+        {[0, 1, 2, 3].map((index) => (
+          <span
+            key={index}
+            className={`h-1.5 flex-1 rounded-full ${index < strength.score ? "bg-primary" : "bg-fill"}`}
+          />
+        ))}
+      </div>
+      <p className="mt-1 text-sm text-text-secondary">
+        Força: {strength.label}. Uma frase com várias palavras é melhor do que uma senha curta.
+      </p>
     </div>
   );
 }

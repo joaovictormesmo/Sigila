@@ -1,18 +1,14 @@
 export function Logo({ light = false }: { light?: boolean }) {
-  const ink = light ? "#F3EEE4" : "#1F4D3A";
-  const mark = light ? "#F3EEE4" : "#1F4D3A";
-  const plate = light ? "transparent" : "#1F4D3A";
-  const glyph = light ? "#1F4D3A" : "#F3EEE4";
+  const ink = light ? "#F1ECE6" : "currentColor";
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-2 text-text-primary" style={light ? { color: ink } : undefined}>
       <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill={plate} stroke={mark} strokeWidth={light ? 1.6 : 0} />
-        <circle cx="16" cy="14" r="5.5" fill="none" stroke={light ? glyph : "#F3EEE4"} strokeWidth="1.8" />
-        <rect x="11.5" y="17" width="9" height="7" rx="1.6" fill={light ? glyph : "#F3EEE4"} />
-        <rect x="14.6" y="19.2" width="2.8" height="3" rx="0.6" fill="#1F4D3A" />
+        <rect width="32" height="32" rx="8" fill={light ? "transparent" : "#151412"} stroke="#8FAF9A" strokeWidth={light ? 1.6 : 0} />
+        <rect x="9" y="14" width="14" height="11" rx="2" fill="none" stroke="#8FAF9A" strokeWidth="1.7" />
+        <path d="M12 14v-2.2a4 4 0 0 1 8 0V14" fill="none" stroke="#F1ECE6" strokeWidth="1.7" />
       </svg>
-      <span className="font-serif text-xl tracking-tight" style={{ color: ink }}>
-        Sigila
+      <span className="font-serif text-xl tracking-tight lowercase" style={{ color: ink }}>
+        sigila
       </span>
     </span>
   );

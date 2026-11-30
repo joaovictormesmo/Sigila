@@ -50,24 +50,11 @@ export function CountUp({ cents }: { cents: number }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
-  const [value, setValue] = useState(reduce ? cents : 0);
+  const [value, setValue] = useState(cents);
 
   useEffect(() => {
-    if (!inView) return;
-    if (reduce) {
-      setValue(cents);
-      return;
-    }
-    const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / 700);
-      const eased = 1 - (1 - progress) ** 3;
-      setValue(Math.round(cents * eased));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    setValue(cents);
+    if (!inView || reduce) return;
   }, [inView, cents, reduce]);
 
   return <span ref={ref}>{formatBRL(value)}</span>;

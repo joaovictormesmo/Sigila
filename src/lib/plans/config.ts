@@ -110,3 +110,10 @@ export function monthlyEquivalent(plan: PlanDefinition, period: BillingPeriod): 
   if (period === "anual") return plan.annualPerMonthCents;
   return plan.monthlyCents;
 }
+
+/** Quanto o anual economiza em relação a doze meses cheios. null se o plano é grátis. */
+export function annualSavingsPercent(plan: PlanDefinition): number | null {
+  if (plan.monthlyCents <= 0 || plan.annualCents <= 0) return null;
+  const fullYear = plan.monthlyCents * 12;
+  return Math.round((1 - plan.annualCents / fullYear) * 100);
+}

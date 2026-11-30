@@ -142,6 +142,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (vault.status !== "unlocked") return;
+    const idleMs = 15 * 60 * 1000;
+    let timer = window.setTimeout(() => setVault(profileHasVault(profile) ? { status: "locked" } : { status: "missing" }), idleMs);
+    const bump = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setVault(profileHasVault(profile) ? { status: "locked" } : { status: "missing" }), idleMs);
+    };
+    const events = ["pointerdown", "keydown", "scroll"] as const;
+    for (const event of events) window.addEventListener(event, bump, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      for (const event of events) window.removeEventListener(event, bump);
+    };
+  }, [vault.status, profile]);
+
   const unlock = useCallback(
     async (passphrase: string) => {
       if (!profileHasVault(profile) || !profile) {
