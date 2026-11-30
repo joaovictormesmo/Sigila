@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
-import { Banner, Button, Card, EmptyState, PageHeader } from "@/components/ui";
+import { useToast } from "@/components/motion/toast";
+import { Banner, Button, Card, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/constants";
 import { openContact } from "@/lib/crypto/records";
 import { applyPaymentMethod, listAppointments, listPayments } from "@/lib/data/queries";
@@ -16,10 +17,12 @@ import { formatDateTime } from "@/lib/time";
 
 export function RecebimentosScreen() {
   const { userId, vault } = useApp();
+  const toast = useToast();
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -32,9 +35,13 @@ export function RecebimentosScreen() {
         if (cancelled) return;
         setPayments(nextPayments as PaymentRow[]);
         setAppointments(nextAppointments as AppointmentRow[]);
+        setLoading(false);
       })
       .catch((caught) => {
-        if (!cancelled) setError(humanizeError(caught));
+        if (!cancelled) {
+          setError(humanizeError(caught));
+          setLoading(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -83,6 +90,7 @@ export function RecebimentosScreen() {
     try {
       await applyPaymentMethod(supabase, row, method);
       setReloadKey((value) => value + 1);
+      toast(method === "fiado" ? "Ficou em a receber." : "Recebimento anotado.");
     } catch (caught) {
       setError(humanizeError(caught));
     }
@@ -105,13 +113,20 @@ export function RecebimentosScreen() {
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
+      {loading ? (
+        <div className="grid gap-3" aria-busy="true" aria-label="Carregando recebimentos">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+      ) : (
       <Card className="mb-4">
         <p className="text-sm text-ink-soft">Total fiado</p>
-        <p className="font-serif text-4xl">{formatBRL(receivablesTotal(finance))}</p>
+        <p className="font-sans text-4xl font-bold tracking-tight">{formatBRL(receivablesTotal(finance))}</p>
       </Card>
+      )}
       <section className="mb-6">
-        <h2 className="mb-3 font-serif text-2xl">Quem deve</h2>
-        {fiado.length === 0 ? (
+        <h2 className="mb-3 font-sans font-bold tracking-tight text-2xl">Quem deve</h2>
+        {loading ? null : fiado.length === 0 ? (
           <EmptyState
             title="Ninguém no fiado"
             action={<Link href="/agenda" className="inline-flex min-h-11 items-center text-accent underline">Abrir a agenda</Link>}
@@ -144,8 +159,8 @@ export function RecebimentosScreen() {
         )}
       </section>
       <section className="mb-6">
-        <h2 className="mb-3 font-serif text-2xl">Ainda sem forma de pagamento</h2>
-        {waiting.length === 0 ? (
+        <h2 className="mb-3 font-sans font-bold tracking-tight text-2xl">Ainda sem forma de pagamento</h2>
+        {loading ? null : waiting.length === 0 ? (
           <p className="text-sm text-ink-soft">Nada esperando.</p>
         ) : (
           <div className="grid gap-3">
@@ -166,7 +181,7 @@ export function RecebimentosScreen() {
         )}
       </section>
       <section>
-        <h2 className="mb-3 font-serif text-2xl">Últimos pagos</h2>
+        <h2 className="mb-3 font-sans font-bold tracking-tight text-2xl">Últimos pagos</h2>
         <ul className="grid gap-2 text-sm">
           {paid.map((row) => (
             <li key={row.id} className="flex justify-between gap-3 rounded-2xl border border-line bg-card px-3 py-2">

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <SiteFrame>
       <article className="max-w-3xl space-y-4 text-sm leading-7">
-        <h1 className="font-serif text-4xl">Política de privacidade</h1>
+        <h1 className="font-sans font-bold tracking-tight text-4xl">Política de privacidade</h1>
         <p>
           Esta política explica, em linguagem direta, como o Sigila trata dados pessoais. Ela vale a
           partir de {LEGAL_UPDATED_LABEL} e descreve o aplicativo como ele funciona nesta data, em{" "}
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
         </nav>
 
         <section className="space-y-3" id="quem">
-          <h2 className="pt-2 font-serif text-2xl">Quem é o responsável</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Quem é o responsável</h2>
           <p>
             O controlador dos dados da sua conta no Sigila é {CONTROLLER.name}, pessoa física,
             CPF {CONTROLLER.cpf}. Controlador é quem decide por que e como esses dados são usados.
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="papeis">
-          <h2 className="pt-2 font-serif text-2xl">Dois papéis diferentes</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Dois papéis diferentes</h2>
           <p>
             Há dois conjuntos de dados, e a responsabilidade não é a mesma nos dois.
           </p>
@@ -102,13 +102,13 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="conta">
-          <h2 className="pt-2 font-serif text-2xl">Dados da conta e por que os usamos</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Dados da conta e por que os usamos</h2>
           <p>
             A base legal citada abaixo é o art. 7º da LGPD. Inciso V é a execução de contrato ou de
             procedimento pedido por você. Inciso II é o cumprimento de obrigação legal. Inciso IX é o
             legítimo interesse, usado aqui só para segurança da conta.
           </p>
-          <h3 className="pt-1 font-serif text-xl">Acesso</h3>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">Acesso</h3>
           <ul className="list-disc space-y-2 pl-5">
             <li>Nome e e-mail, para criar a conta, entrar e enviar aviso sobre o serviço.</li>
             <li>
@@ -129,7 +129,7 @@ export default function PrivacyPage() {
             Esta versão não tem tela de “esqueci minha senha”. A senha de login e a frase-senha do
             cofre são coisas diferentes. A frase-senha não pode ser redefinida por ninguém.
           </p>
-          <h3 className="pt-1 font-serif text-xl">Estúdio, agenda e plano</h3>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">Estúdio, agenda e plano</h3>
           <ul className="list-disc space-y-2 pl-5">
             <li>Nome do estúdio, profissão, telefone do estúdio, link público e expediente.</li>
             <li>Serviços: nome, duração, preço e custo de material.</li>
@@ -157,14 +157,14 @@ export default function PrivacyPage() {
             Nesta versão o botão de assinar não cobra, e o aplicativo não envia pagamento ao Asaas
             nem ao Mercado Pago, mesmo que uma chave desses serviços esteja no servidor.
           </p>
-          <h3 className="pt-1 font-serif text-xl">Material do cofre</h3>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">Material do cofre</h3>
           <p>
             Guardamos o sal, o número de voltas do PBKDF2, a chave pública e a chave privada já
             cifrada. Isso serve para o seu navegador refazer a chave e para a página pública cifrar
             o contato de quem agenda. Base: art. 7º, V. A frase-senha não tem coluna no banco e não
             é enviada.
           </p>
-          <h3 className="pt-1 font-serif text-xl">Dados técnicos de segurança</h3>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">Dados técnicos de segurança</h3>
           <p>
             O Supabase e a Vercel podem registrar dados técnicos do acesso, como endereço IP, data e
             identificador do navegador, para manter a sessão e proteger a conta. O Sigila não tem
@@ -183,14 +183,14 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="clientes">
-          <h2 className="pt-2 font-serif text-2xl">Dados de quem você atende</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Dados de quem você atende</h2>
           <p>
             Se a pessoa foi cadastrada por você, ou pediu horário no seu link, você é a controladora
             desses dados. O Sigila é operador. A base legal perante a cliente é sua. A lista abaixo
             diz o que o sistema guarda e qual base costuma caber, para você conferir o seu caso. Ela
             não substitui a sua avaliação.
           </p>
-          <h3 className="pt-1 font-serif text-xl">O que fica cifrado, ilegível para o Sigila</h3>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">O que fica cifrado, ilegível para o Sigila</h3>
           <ul className="list-disc space-y-2 pl-5">
             <li>Na ficha: nome, WhatsApp, e-mail, data de nascimento, endereço e anamnese.</li>
             <li>No horário: o contato (nome, WhatsApp e e-mail opcional) e as anotações.</li>
@@ -218,7 +218,7 @@ export default function PrivacyPage() {
             </Link>{" "}
             tratam isso como dever de quem usa a conta.
           </p>
-          <h3 className="pt-1 font-serif text-xl">O que o servidor consegue ver</h3>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">O que o servidor consegue ver</h3>
           <ul className="list-disc space-y-2 pl-5">
             <li>Dia e hora do atendimento, situação (agendado, concluído, cancelado ou faltou), serviço, preço e custo de material.</li>
             <li>O identificador da ficha, sem o nome.</li>
@@ -237,7 +237,7 @@ export default function PrivacyPage() {
             No link público aparecem o nome do estúdio, a profissão, os serviços, os preços, o
             expediente e os intervalos já ocupados. O nome de quem marcou não aparece nessa lista.
           </p>
-          <h3 className="pt-1 font-serif text-xl">WhatsApp</h3>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">WhatsApp</h3>
           <p>
             O botão de lembrete monta uma mensagem sobre o horário marcado: nome da cliente, nome do
             estúdio, serviço e data. Não é ferramenta de campanha. O telefone já foi aberto no seu
@@ -260,7 +260,7 @@ export default function PrivacyPage() {
             (art. 7º, V). Mensagem que saia desse assunto precisa de base própria, em geral
             consentimento. Quem dispara o botão é você.
           </p>
-          <h3 className="pt-1 font-serif text-xl">Pedido feito no link público</h3>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">Pedido feito no link público</h3>
           <p>
             Quem agenda informa nome, WhatsApp e, se quiser, e-mail. Esses três campos são cifrados
             no aparelho dela, com a chave pública do estúdio, antes de saírem do navegador. A
@@ -271,7 +271,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="cifra">
-          <h2 className="pt-2 font-serif text-2xl">A frase-senha e a cifra no navegador</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">A frase-senha e a cifra no navegador</h2>
           <p>
             As fichas, as fotos, as anotações e o contato do agendamento são cifrados no navegador,
             antes de chegar ao banco. A frase-senha não é a senha de login. Ela não é digitada no
@@ -319,7 +319,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="operadores">
-          <h2 className="pt-2 font-serif text-2xl">Com quem os dados são compartilhados</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Com quem os dados são compartilhados</h2>
           <p>
             Compartilhamos dados com operadores que hospedam ou entregam o serviço, e com autoridade
             quando a lei ou uma ordem válida exigir. Não vendemos lista de contatos. O que estiver
@@ -364,7 +364,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="cookies">
-          <h2 className="scroll-mt-6 pt-2 font-serif text-2xl">Cookies e armazenamento no navegador</h2>
+          <h2 className="scroll-mt-6 pt-2 font-sans font-bold tracking-tight text-2xl">Cookies e armazenamento no navegador</h2>
           <p>
             Usamos cookies estritamente necessários para manter você autenticada. A sessão do login
             fica em cookie para o site reconhecer a conta e renovar o acesso. Sem esse cookie, é
@@ -379,7 +379,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="retencao">
-          <h2 className="pt-2 font-serif text-2xl">Por quanto tempo guardamos</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Por quanto tempo guardamos</h2>
           <ul className="list-disc space-y-2 pl-5">
             <li>
               Enquanto a conta existir, guardamos os dados da conta, a agenda, os recebimentos, o
@@ -413,7 +413,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="direitos">
-          <h2 className="pt-2 font-serif text-2xl">Seus direitos</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Seus direitos</h2>
           <p>O art. 18 da LGPD garante à pessoa titular, entre outros, o direito de:</p>
           <ul className="list-disc space-y-2 pl-5">
             <li>confirmar se tratamos dados dela e acessar esses dados;</li>
@@ -459,7 +459,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="incidentes">
-          <h2 className="pt-2 font-serif text-2xl">Incidentes de segurança</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Incidentes de segurança</h2>
           <p>
             Protegemos a conta com a cifra descrita acima, com sessão de login separada da
             frase-senha, com regra no banco para que cada conta acesse só as próprias linhas, com
@@ -486,7 +486,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="menores">
-          <h2 className="pt-2 font-serif text-2xl">Crianças e adolescentes</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Crianças e adolescentes</h2>
           <p>
             O Sigila não é destinado a menores de 18 anos. Não criamos conta de propósito para
             criança ou adolescente, e o cadastro não pede data de nascimento da profissional. Se
@@ -502,7 +502,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="mudancas">
-          <h2 className="pt-2 font-serif text-2xl">Mudanças desta política</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Mudanças desta política</h2>
           <p>
             Quando o texto mudar, atualizamos a data no topo e a versão {TERMS_VERSION}. A versão
             que você aceitou no cadastro continua registrada na conta. Mudança relevante será
@@ -518,7 +518,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-3" id="contato">
-          <h2 className="pt-2 font-serif text-2xl">Contato</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Contato</h2>
           <p>
             Controlador: {CONTROLLER.name}, pessoa física, CPF {CONTROLLER.cpf}.
             <br />

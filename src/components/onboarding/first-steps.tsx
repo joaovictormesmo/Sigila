@@ -44,7 +44,7 @@ export function FirstSteps() {
 
   return (
     <section className="mb-8 rounded-3xl border border-border bg-surface p-5" aria-label="Primeiros passos">
-      <h2 className="font-serif text-xl">Primeiros passos</h2>
+      <h2 className="font-sans font-bold tracking-tight text-xl">Primeiros passos</h2>
       <ol className="mt-4 grid gap-3">
         {steps.map((step, index) => (
           <li key={step.label} className="flex flex-wrap items-center justify-between gap-3">

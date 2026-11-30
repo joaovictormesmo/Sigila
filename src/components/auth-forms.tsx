@@ -42,7 +42,10 @@ export function EntrarForm() {
           router.push("/painel");
         }}
       >
-        <h1 className="font-serif text-4xl">Entrar</h1>
+        <h1 className="font-sans text-4xl font-bold tracking-tight">Entrar</h1>
+        <p className="text-sm leading-6 text-ink-soft">
+          Use o e-mail e a senha da conta. A frase do cofre é outra, e só é pedida depois.
+        </p>
         <Field label="E-mail">
           <TextInput
             type="email"
@@ -50,6 +53,7 @@ export function EntrarForm() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={error ? true : undefined}
           />
         </Field>
         <Field label="Senha">
@@ -59,6 +63,7 @@ export function EntrarForm() {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={error ? true : undefined}
           />
         </Field>
         {error ? <Banner tone="danger">{error}</Banner> : null}
@@ -85,9 +90,9 @@ export function EntrarForm() {
           </Link>{" "}
           antes.
         </p>
-        <p className="text-sm text-ink-soft">
+        <p className="text-base text-ink-soft">
           Ainda não tem conta?{" "}
-          <Link href="/cadastro" className="underline">
+          <Link href="/cadastro" className="inline-flex min-h-11 items-center font-semibold text-accent underline">
             Criar conta
           </Link>
         </p>
@@ -151,7 +156,12 @@ export function CadastroForm() {
           router.push("/comecar");
         }}
       >
-        <h1 className="font-serif text-4xl">Criar conta</h1>
+        <p className="text-sm font-medium text-text-faint">Passo 1 de 2 · conta</p>
+        <h1 className="font-sans text-4xl font-bold tracking-tight">Criar conta</h1>
+        <ol className="grid grid-cols-2 gap-2 text-sm" aria-label="Passos">
+          <li className="rounded-xl border border-accent bg-surface px-3 py-2 font-semibold">1 · Conta</li>
+          <li className="rounded-xl border border-border px-3 py-2 text-text-secondary">2 · Cofre</li>
+        </ol>
         <p className="text-sm leading-6 text-ink-soft">
           A senha de login só abre a conta. A frase que protege as fichas vem no próximo passo, e
           essa não dá para redefinir por e-mail.

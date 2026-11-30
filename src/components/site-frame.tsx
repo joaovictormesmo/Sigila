@@ -9,10 +9,10 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
           <Logo />
         </Link>
         <nav className="flex items-center gap-2 text-sm">
-          <Link href="/entrar" className="rounded-full px-3 py-2 text-ink-soft hover:text-ink">
+          <Link href="/entrar" className="inline-flex min-h-11 items-center rounded-[40px] px-3 text-ink-soft hover:text-ink">
             Entrar
           </Link>
-          <Link href="/cadastro" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-medium text-on-primary">
+          <Link href="/cadastro" className="press inline-flex min-h-11 items-center rounded-[40px] bg-primary px-4 font-semibold text-on-primary">
             Criar conta
           </Link>
         </nav>
@@ -20,7 +20,8 @@ export function SiteFrame({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16">{children}</main>
       <footer className="border-t border-line/80 px-4 py-6 text-sm text-ink-soft">
         <div className="mx-auto flex max-w-5xl flex-wrap gap-4">
-          <span className="lowercase">sigila · fuso de Brasília · valores em real</span>
+          <Logo className="h-7" />
+          <span>fuso de Brasília · valores em real</span>
           <Link href="/privacidade" className="underline-offset-4 hover:text-accent hover:underline">
             Privacidade
           </Link>

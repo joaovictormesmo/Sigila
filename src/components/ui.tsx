@@ -7,7 +7,7 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 }
 
 const control =
-  "min-h-11 w-full rounded-xl border border-line bg-card px-3 py-2 text-base text-ink outline-none transition-colors duration-200 placeholder:text-ink-soft/70";
+  "min-h-11 w-full rounded-xl border border-line bg-surface-secondary px-3 py-2 text-base text-ink outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-text-faint aria-[invalid=true]:border-danger";
 
 export function Field({
   label,
@@ -45,16 +45,16 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", className, ...props }: ButtonProps) {
   const styles = {
-    primary: "bg-primary text-on-primary hover:bg-primary-hover",
-    secondary: "border border-line bg-card text-ink hover:bg-fill",
+    primary: "border border-transparent bg-primary text-on-primary hover:bg-primary-hover",
+    secondary: "border-[1.5px] border-stone bg-transparent text-text-primary hover:bg-fill",
     danger: "border border-danger bg-card text-danger hover:bg-danger-soft",
-    ghost: "text-ink-soft hover:bg-fill hover:text-ink",
+    ghost: "border border-transparent text-accent hover:bg-fill",
   }[variant];
   return (
     <button
       {...props}
       className={cx(
-        "inline-flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-base font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50",
+        "press inline-flex min-h-11 items-center justify-center rounded-[40px] px-4 py-2 text-base font-semibold transition-[transform,background-color,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:transform-none",
         styles,
         className,
       )}
@@ -70,7 +70,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cx("rounded-2xl border border-line/80 bg-card p-5", className)}>
+    <section className={cx("rounded-2xl border border-border bg-surface p-5 shadow-sm", className)}>
       {children}
     </section>
   );
@@ -93,7 +93,7 @@ export function PageHeader({
         {eyebrow ? (
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-clay-deep">{eyebrow}</p>
         ) : null}
-        <h1 className="font-serif text-2xl tracking-tight text-ink md:text-3xl">{title}</h1>
+        <h1 className="font-sans text-2xl font-bold tracking-tight text-ink md:text-3xl">{title}</h1>
         {lede ? <p className="mt-2 max-w-2xl text-base leading-7 text-ink-soft">{lede}</p> : null}
       </div>
       {action}
@@ -126,8 +126,10 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-card/70 px-4 py-8 text-center">
-      <p className="font-serif text-xl">{title}</p>
+    <div className="rounded-2xl border border-dashed border-border bg-surface/70 px-4 py-8 text-center">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/svg/icon-symbol.svg" alt="" width={40} height={40} className="mx-auto mb-3" />
+      <p className="font-sans text-xl font-semibold tracking-tight">{title}</p>
       {children ? <div className="mt-2 text-base leading-7 text-ink-soft">{children}</div> : null}
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
@@ -135,7 +137,7 @@ export function EmptyState({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cx("animate-pulse rounded-2xl bg-fill", className)} aria-hidden="true" />;
+  return <div className={cx("skeleton rounded-2xl", className)} aria-hidden="true" />;
 }
 
 export function Modal({
@@ -151,26 +153,40 @@ export function Modal({
 }) {
   useEffect(() => {
     if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/45 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-end bg-tinta/75 p-0 sm:place-items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-3xl bg-card p-5 shadow-2xl"
+        className="max-h-[92vh] w-full max-w-lg overflow-auto rounded-t-3xl bg-surface p-5 shadow-lg sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 id="dialog-title" className="font-serif text-2xl">
-          {title}
-        </h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="dialog-title" className="font-sans text-2xl font-bold tracking-tight">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-text-secondary hover:text-text-primary"
+          >
+            Fechar
+          </button>
+        </div>
         <div className="mt-4">{children}</div>
       </div>
     </div>

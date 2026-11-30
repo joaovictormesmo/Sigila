@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { SigilaLock } from "@/components/brand/sigila-lock";
 import { Logo } from "@/components/logo";
-import { Banner, Button, Field, TextInput } from "@/components/ui";
+import { Banner, Button, Field, Skeleton, TextInput } from "@/components/ui";
 import { VaultError } from "@/lib/crypto/vault";
 import { humanizeError } from "@/lib/errors";
 
@@ -21,6 +22,15 @@ const NAV = [
   { href: "/planos", label: "Planos" },
 ];
 
+const MOBILE_TABS = [
+  { href: "/painel", label: "Painel" },
+  { href: "/agenda", label: "Agenda" },
+  { href: "/clientes", label: "Fichas" },
+  { href: "/recebimentos", label: "Caixa" },
+];
+
+const MOBILE_MORE = NAV.filter((item) => !MOBILE_TABS.some((tab) => tab.href === item.href));
+
 function isActive(pathname: string, href: string) {
   if (href === "/painel") return pathname === "/painel";
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -31,6 +41,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [unlockOpen, setUnlockOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [sealing, setSealing] = useState(false);
 
   useEffect(() => {
     if (!ready || configError) return;
@@ -61,7 +73,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }
 
   if (!ready || !userId) {
-    return <p className="px-4 py-16 text-sm text-ink-soft">Abrindo sua conta…</p>;
+    return (
+      <div className="mx-auto grid max-w-xl gap-3 px-4 py-16" aria-busy="true" aria-label="Abrindo sua conta">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+      </div>
+    );
   }
 
   if (!profile) {
@@ -81,18 +99,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-full md:grid md:grid-cols-[240px_1fr]">
-      <aside className="hidden flex-col bg-chrome text-chrome-text md:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col bg-tinta text-linen md:flex">
         <div className="px-5 py-6">
-          <Logo light />
-          <p className="mt-3 text-base text-chrome-mute">{profile.business_name || "Seu estúdio"}</p>
+          <Logo variant="ink" />
+          <p className="mt-3 text-base text-stone">{profile.business_name || "Seu estúdio"}</p>
         </div>
-        <nav className="grid gap-1 px-3">
+        <nav className="grid gap-1 px-3" aria-label="Seções">
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`min-h-11 rounded-xl px-3 py-2 text-base ${
-                isActive(pathname, item.href) ? "bg-primary text-on-primary" : "text-chrome-mute hover:bg-chrome-hover hover:text-chrome-text"
+              aria-current={isActive(pathname, item.href) ? "page" : undefined}
+              className={`min-h-11 rounded-xl border-l-2 px-3 py-2 text-base transition-colors duration-200 ${
+                isActive(pathname, item.href)
+                  ? "border-sage bg-surface text-linen"
+                  : "border-transparent text-stone hover:bg-chrome-hover hover:text-linen"
               }`}
             >
               {item.label}
@@ -102,32 +123,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => void signOut()}
-          className="mx-3 mt-auto mb-4 min-h-11 rounded-xl px-3 py-2 text-left text-base text-chrome-mute hover:bg-chrome-hover"
+          className="mx-3 mt-auto mb-4 min-h-11 rounded-xl px-3 py-2 text-left text-base text-stone hover:bg-chrome-hover hover:text-linen"
         >
           Sair
         </button>
       </aside>
       <div>
-        <div className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur md:hidden">
-          <div className="flex items-center justify-between px-4 py-3">
-            <Logo />
-            <button type="button" className="text-sm text-ink-soft" onClick={() => void signOut()}>
+        <div className="sticky top-0 z-20 border-b border-line bg-background/95 backdrop-blur md:hidden">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <Logo className="h-7" />
+            <button type="button" className="inline-flex min-h-11 items-center px-2 text-base text-text-secondary" onClick={() => void signOut()}>
               Sair
             </button>
           </div>
-          <nav className="flex gap-2 overflow-x-auto px-3 pb-3">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-base ${
-                  isActive(pathname, item.href) ? "bg-primary text-on-primary" : "bg-surface text-text-primary"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
         </div>
         {vault.status !== "unlocked" ? (
           <div className="border-b border-line bg-warn-bg px-4 py-3 text-sm text-warn md:px-8">
@@ -140,13 +148,24 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         ) : (
           <div className="flex justify-end border-b border-line px-4 py-2 md:px-8">
-            <button type="button" className="text-xs text-ink-soft underline" onClick={lock}>
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center px-1 text-sm text-text-secondary underline-offset-4 hover:underline"
+              onClick={() => {
+                const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                setSealing(true);
+                window.setTimeout(() => {
+                  lock();
+                  setSealing(false);
+                }, reduce ? 0 : 900);
+              }}
+            >
               Trancar cofre
             </button>
           </div>
         )}
         <OfflineNotice />
-        <div className="px-4 py-6 md:px-8">{children}</div>
+        <div className="px-4 py-6 pb-28 md:px-8 md:pb-6">{children}</div>
         <footer className="mt-8 border-t border-line px-4 py-4 text-xs text-ink-soft md:px-8">
           <div className="flex flex-wrap gap-4">
             <Link href="/privacidade" className="underline-offset-4 hover:text-accent hover:underline">
@@ -161,6 +180,71 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </footer>
       </div>
+      <nav
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        aria-label="Seções"
+      >
+        <ul className="grid grid-cols-5">
+          {MOBILE_TABS.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                className={`flex min-h-14 items-center justify-center px-1 text-sm font-medium ${
+                  isActive(pathname, item.href) ? "text-sage" : "text-stone"
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              className="flex min-h-14 w-full items-center justify-center text-sm font-medium text-stone"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen(true)}
+            >
+              Mais
+            </button>
+          </li>
+        </ul>
+      </nav>
+      {moreOpen ? (
+        <div className="fixed inset-0 z-40 bg-tinta/75 md:hidden" onClick={() => setMoreOpen(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mais seções"
+            className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="grid gap-1">
+              {MOBILE_MORE.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMoreOpen(false)}
+                  className="flex min-h-11 items-center rounded-xl px-3 text-base"
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <button
+                type="button"
+                className="flex min-h-11 items-center rounded-xl px-3 text-left text-base text-text-secondary"
+                onClick={() => void signOut()}
+              >
+                Sair
+              </button>
+              <button type="button" className="min-h-11 rounded-xl px-3 text-left text-base" onClick={() => setMoreOpen(false)}>
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {sealing ? <SealOverlay /> : null}
       <UnlockDialog open={unlockOpen} onClose={() => setUnlockOpen(false)} />
     </div>
   );
@@ -186,18 +270,50 @@ function OfflineNotice() {
   );
 }
 
+function SealOverlay() {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOpen(false), 40);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-tinta/80">
+      <SigilaLock open={open} size={96} label="Cofre fechando" />
+    </div>
+  );
+}
+
 function UnlockDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { unlock } = useApp();
   const [passphrase, setPassphrase] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opened, setOpened] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/45 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-end bg-tinta/75 p-0 sm:place-items-center sm:p-4" onClick={onClose}>
       <form
-        className="w-full max-w-md rounded-3xl bg-card p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="unlock-title"
+        className="w-full max-w-md rounded-t-3xl bg-surface p-5 sm:rounded-3xl"
+        onClick={(event) => event.stopPropagation()}
         onSubmit={async (event) => {
           event.preventDefault();
           setBusy(true);
@@ -205,7 +321,12 @@ function UnlockDialog({ open, onClose }: { open: boolean; onClose: () => void })
           try {
             await unlock(passphrase);
             setPassphrase("");
-            onClose();
+            setOpened(true);
+            const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            window.setTimeout(() => {
+              setOpened(false);
+              onClose();
+            }, reduce ? 0 : 700);
           } catch (caught) {
             setError(caught instanceof VaultError ? caught.message : humanizeError(caught));
           } finally {
@@ -213,7 +334,12 @@ function UnlockDialog({ open, onClose }: { open: boolean; onClose: () => void })
           }
         }}
       >
-        <h2 className="font-serif text-2xl">Abrir cofre</h2>
+        <div className="flex items-center gap-3">
+          <SigilaLock open={opened} size={56} label={opened ? "Cofre aberto" : "Cofre fechado"} />
+          <h2 id="unlock-title" className="font-sans text-2xl font-bold tracking-tight">
+            Abrir cofre
+          </h2>
+        </div>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           Esta frase não vai para o servidor. Se estiver errada, as fichas continuam ilegíveis.
         </p>
@@ -225,6 +351,8 @@ function UnlockDialog({ open, onClose }: { open: boolean; onClose: () => void })
               value={passphrase}
               onChange={(event) => setPassphrase(event.target.value)}
               required
+              autoFocus
+              aria-invalid={error ? true : undefined}
             />
           </Field>
         </div>

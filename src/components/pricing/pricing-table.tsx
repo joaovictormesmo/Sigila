@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { easeOut } from "@/components/motion/ease";
 import { WaitlistForm } from "@/components/pricing/waitlist-form";
 import {
   PLAN_ORDER,
@@ -23,6 +25,7 @@ const FEATURE_LINES: Record<PlanId, string[]> = {
 
 export function PricingTable() {
   const [period, setPeriod] = useState<BillingPeriod>("mensal");
+  const reduce = useReducedMotion();
 
   return (
     <div>
@@ -61,7 +64,7 @@ export function PricingTable() {
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-serif text-xl">{plan.name}</h3>
+                <h3 className="font-sans text-xl font-semibold tracking-tight">{plan.name}</h3>
                 {featured ? (
                   <span className="rounded-full bg-primary px-2.5 py-1 text-sm font-semibold text-on-primary">
                     {TRIAL_DAYS} dias grátis
@@ -71,8 +74,19 @@ export function PricingTable() {
                 ) : null}
               </div>
               <p className="text-base leading-7 text-text-secondary">{plan.summary}</p>
-              <p className="font-serif text-3xl tracking-tight">
-                {formatBRL(equivalent)}
+              <p className="font-sans text-3xl font-bold tracking-tight">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={`${id}-${period}`}
+                    className="inline-block"
+                    initial={reduce ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduce ? undefined : { opacity: 0, y: -8 }}
+                    transition={{ duration: reduce ? 0 : 0.28, ease: easeOut }}
+                  >
+                    {formatBRL(equivalent)}
+                  </motion.span>
+                </AnimatePresence>
                 <span className="font-sans text-base font-medium text-text-secondary"> /mês</span>
               </p>
               {period === "anual" && plan.annualCents > 0 ? (

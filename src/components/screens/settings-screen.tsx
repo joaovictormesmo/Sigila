@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { useToast } from "@/components/motion/toast";
 import { WorkHoursEditor } from "@/components/work-hours-editor";
 import { Banner, Button, Card, Field, PageHeader, TextInput } from "@/components/ui";
 import { buildReadableExport, collectAccountData, downloadJson } from "@/lib/lgpd/export";
@@ -13,6 +14,7 @@ import { DEFAULT_WORK_HOURS, isValidInterval, slugify, type WorkHours } from "@/
 
 export function SettingsScreen() {
   const { userId, email, profile, vault, replaceProfile, signOut } = useApp();
+  const toast = useToast();
   const [businessName, setBusinessName] = useState(profile?.business_name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
   const [slug, setSlug] = useState(profile?.slug ?? "");
@@ -41,7 +43,7 @@ export function SettingsScreen() {
       {error ? <Banner tone="danger">{error}</Banner> : null}
       {notice ? <Banner>{notice}</Banner> : null}
       <Card>
-        <h2 className="font-serif text-2xl">Estúdio</h2>
+        <h2 className="font-sans font-bold tracking-tight text-2xl">Estúdio</h2>
         <form
           className="mt-4 grid gap-3"
           onSubmit={async (event) => {
@@ -72,6 +74,7 @@ export function SettingsScreen() {
               if (updateError) throw updateError;
               replaceProfile({ ...profile, ...payload } as Profile);
               setNotice("Estúdio atualizado.");
+              toast("Estúdio atualizado.");
             } catch (caught) {
               setError(humanizeError(caught));
             } finally {
@@ -88,6 +91,26 @@ export function SettingsScreen() {
           <Field label="Link" hint={slug ? `${origin}/b/${slugify(slug)}` : undefined}>
             <TextInput value={slug} onChange={(event) => setSlug(slugify(event.target.value))} />
           </Field>
+          {slug ? (
+            <div className="flex flex-wrap gap-2">
+              <a className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline" href={`/b/${slugify(slug)}`}>
+                Abrir o link da cliente
+              </a>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  const url = `${origin}/b/${slugify(slug)}`;
+                  void navigator.clipboard.writeText(url).then(
+                    () => toast("Link copiado."),
+                    () => setError("Não foi possível copiar o link."),
+                  );
+                }}
+              >
+                Copiar link
+              </Button>
+            </div>
+          ) : null}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={booking} onChange={(event) => setBooking(event.target.checked)} />
             Aceitar agendamentos pelo link
@@ -99,14 +122,14 @@ export function SettingsScreen() {
         </form>
       </Card>
       <Card>
-        <h2 className="font-serif text-2xl">Cofre</h2>
+        <h2 className="font-sans font-bold tracking-tight text-2xl">Cofre</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           Conta: {email}. A frase-senha {vault.status === "unlocked" ? "está aberta nesta aba" : "está trancada"}.
           Atualizar a página pede a frase de novo. Não existe recuperação.
         </p>
       </Card>
       <Card>
-        <h2 className="font-serif text-2xl">Integrações</h2>
+        <h2 className="font-sans font-bold tracking-tight text-2xl">Integrações</h2>
         <ul className="mt-3 grid gap-2 text-sm">
           <li>WhatsApp Cloud API: {integrations?.whatsappCloud ? "token presente" : "desligada, o app gera link wa.me"}</li>
           <li>Asaas: {integrations?.asaas ? "chave presente, sem chamada de API" : "não configurado"}</li>
@@ -114,7 +137,7 @@ export function SettingsScreen() {
         </ul>
       </Card>
       <Card>
-        <h2 className="font-serif text-2xl">Meus dados</h2>
+        <h2 className="font-sans font-bold tracking-tight text-2xl">Meus dados</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           A cópia cifrada é o que está no banco. A cópia legível abre as fichas aqui e grava o texto
           no arquivo — guarde esse arquivo como documento clínico. Os prazos, as bases legais e o
@@ -180,7 +203,7 @@ export function SettingsScreen() {
         </div>
       </Card>
       <Card>
-        <h2 className="font-serif text-2xl text-danger">Apagar minha conta</h2>
+        <h2 className="font-sans font-bold tracking-tight text-2xl text-danger">Apagar minha conta</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           Apaga o login, a agenda, o financeiro e as fotos. As fichas cifradas somem junto. Digite
           EXCLUIR para confirmar.

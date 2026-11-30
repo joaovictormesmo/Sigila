@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("a demo usa a mesma fonte e atualiza o caixa", async ({ page }) => {
   await page.goto("/demo");
+  await page.getByText("Faturamento do mês").scrollIntoViewIfNeeded();
   const faturamento = page.getByText("R$ 4.280,00");
   await expect(faturamento.first()).toBeVisible();
   await expect(page.getByText("R$ 0,00")).toHaveCount(0);

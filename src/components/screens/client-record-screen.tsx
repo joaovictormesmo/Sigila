@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { SigilaLock } from "@/components/brand/sigila-lock";
+import { useToast } from "@/components/motion/toast";
 import { TrialBanner } from "@/components/plan/gates";
 import { clientMode } from "@/lib/plans/access";
 import { Banner, Button, Card, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
@@ -32,6 +34,7 @@ function bytesToCopy(bytes: Uint8Array): ArrayBuffer {
 
 export function ClientRecordScreen({ clientId }: { clientId: string }) {
   const { userId, vault, access } = useApp();
+  const toast = useToast();
   const [overLimit, setOverLimit] = useState(false);
   const fichaReadOnly = !access.features.fichas || overLimit;
   const router = useRouter();
@@ -42,6 +45,7 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
   const [preview, setPreview] = useState<{ id: string; url: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lockOpen, setLockOpen] = useState(true);
 
   useEffect(() => {
     return () => {
@@ -89,7 +93,7 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
     return (
       <div aria-busy="true">
         <PageHeader title="Ficha" lede="Abrindo a ficha neste aparelho…" />
-        <div className="h-40 animate-pulse rounded-3xl bg-fill" />
+        <div className="skeleton h-40 rounded-3xl" />
       </div>
     );
   }
@@ -97,8 +101,16 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
   if (vault.status !== "unlocked") {
     return (
       <div>
-        <PageHeader title="Ficha" lede="Abra o cofre para ler e editar esta ficha." />
-        <Banner tone="warn">O conteúdo não desce pronto do servidor. Sem a frase-senha, esta tela fica em branco de propósito.</Banner>
+        <PageHeader title="Ficha protegida" lede="Abra o cofre para ler e editar esta ficha." />
+        <div className="flex items-start gap-4 rounded-2xl border border-border bg-surface p-5">
+          <SigilaLock open={false} size={64} label="Ficha cifrada" />
+          <div>
+            <p className="font-mono text-sm break-all text-text-faint">ciphertext · {clientId.slice(0, 8)}…</p>
+            <p className="mt-2 text-sm leading-6 text-text-secondary">
+              O conteúdo não desce pronto do servidor. Sem a frase-senha, esta tela fica protegida de propósito.
+            </p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -109,7 +121,7 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
         title={form.name || "Ficha"}
         lede="Tudo que você salvar aqui é cifrado antes de sair do navegador."
         action={
-          <Link href="/clientes" className="text-sm underline">
+          <Link href="/clientes" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline">
             Voltar
           </Link>
         }
@@ -139,6 +151,9 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
                 if (!supabase) return;
                 const cipher = await encryptJson(vault.aesKey, form);
                 await updateClientCipher(supabase, clientId, cipher.ciphertextB64, cipher.ivB64);
+                setLockOpen(false);
+                toast("Ficha cifrada neste aparelho.");
+                window.setTimeout(() => setLockOpen(true), 1200);
               } catch (caught) {
                 setError(humanizeError(caught));
               } finally {
@@ -164,7 +179,8 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
             <Field label="Anamnese e observações">
               <TextArea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
             </Field>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <SigilaLock open={lockOpen} size={48} label={lockOpen ? "Ficha aberta" : "Ficha cifrada"} />
               <Button type="submit" disabled={!loaded || busy}>
                 {busy ? "Cifrando…" : "Salvar ficha"}
               </Button>
@@ -193,7 +209,7 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
         </Card>
         <div className="grid gap-4">
           <Card>
-            <h2 className="font-serif text-2xl">Fotos</h2>
+            <h2 className="font-sans font-bold tracking-tight text-2xl">Fotos</h2>
             <p className="mt-1 text-sm text-ink-soft">O arquivo sobe cifrado. O Storage não vê a imagem.</p>
             <input
               className="mt-3 block w-full text-sm"
@@ -310,7 +326,7 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
             ) : null}
           </Card>
           <Card>
-            <h2 className="font-serif text-2xl">Histórico</h2>
+            <h2 className="font-sans font-bold tracking-tight text-2xl">Histórico</h2>
             <ul className="mt-3 grid gap-2 text-sm">
               {history.length === 0 ? <li className="text-ink-soft">Nenhum horário ligado a esta ficha.</li> : null}
               {history.map((row) => (

@@ -19,7 +19,7 @@ export default function TermsPage() {
   return (
     <SiteFrame>
       <article className="max-w-3xl space-y-4 text-sm leading-7">
-        <h1 className="font-serif text-4xl">Termos de uso</h1>
+        <h1 className="font-sans font-bold tracking-tight text-4xl">Termos de uso</h1>
         <p>
           Estes termos regulam o uso do Sigila, em{" "}
           <a className="underline" href={CONTROLLER.site}>
@@ -34,7 +34,7 @@ export default function TermsPage() {
         </p>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Quem oferece</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Quem oferece</h2>
           <p>
             O Sigila é oferecido por {CONTROLLER.name}, pessoa física, CPF {CONTROLLER.cpf}. O
             contato é{" "}
@@ -46,7 +46,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">O que é o serviço</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">O que é o serviço</h2>
           <p>
             O Sigila é uma ferramenta para quem atende por conta própria organizar agenda, link de
             marcação, fichas, recebimentos e um controle simples de dinheiro. Os valores na tela
@@ -64,7 +64,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">A conta é sua</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">A conta é sua</h2>
           <p>
             Você informa nome, e-mail e uma senha de login com pelo menos 8 caracteres. A senha de
             login só entra na conta. Esta versão não tem tela de “esqueci minha senha”.
@@ -87,7 +87,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Planos e teste</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Planos e teste</h2>
           <p>Há três planos. Os preços abaixo são os que o site mostra em {LEGAL_UPDATED_LABEL}.</p>
           <ul className="list-disc space-y-2 pl-5">
             <li>
@@ -119,7 +119,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Preço, cancelamento e arrependimento</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Preço, cancelamento e arrependimento</h2>
           <p>
             Nesta versão, o botão de assinar não cobra. O aplicativo não chama Asaas nem Mercado
             Pago, mesmo que uma chave esteja configurada. Enquanto a cobrança automática não estiver
@@ -149,7 +149,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">O que esta versão ainda não faz</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">O que esta versão ainda não faz</h2>
           <ul className="list-disc space-y-2 pl-5">
             <li>Não cobra assinatura sozinha e não recebe Pix ou cartão das suas clientes dentro do aplicativo.</li>
             <li>
@@ -165,7 +165,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Dados das suas clientes</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Dados das suas clientes</h2>
           <p>
             Para os dados de quem você atende, você é a controladora e o Sigila é operador. Isso
             inclui o que você digita na ficha e o que a cliente envia pelo seu link. A{" "}
@@ -201,7 +201,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Uso aceitável</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Uso aceitável</h2>
           <p>Você não pode:</p>
           <ul className="list-disc space-y-2 pl-5">
             <li>usar a conta para fim ilícito, para invadir dado de outra pessoa ou para enviar mensagem enganosa;</li>
@@ -217,7 +217,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">De quem é cada coisa</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">De quem é cada coisa</h2>
           <p>
             O nome Sigila, a interface e o código do serviço pertencem a {CONTROLLER.name}, ou a
             quem o licenciou. Você não adquire o código-fonte ao criar a conta.
@@ -231,7 +231,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Disponibilidade e responsabilidade</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Disponibilidade e responsabilidade</h2>
           <p>
             O serviço depende de internet, do navegador e de fornecedores (hospedagem, banco e, se
             você ligar, WhatsApp). Buscamos manter o site no ar, mas não prometemos funcionamento
@@ -255,7 +255,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Encerramento</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Encerramento</h2>
           <p>
             Você apaga a conta em Ajustes. O login, a agenda, o financeiro e os arquivos saem do
             serviço, como a política descreve. Conteúdo que você não exportou, e conteúdo que a
@@ -270,7 +270,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Lei e foro</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Lei e foro</h2>
           <p>
             Estes termos seguem as leis da República Federativa do Brasil, em especial o Código de
             Defesa do Consumidor, o Marco Civil da Internet e a LGPD, quando cada uma se aplicar.
@@ -284,7 +284,7 @@ export default function TermsPage() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="pt-2 font-serif text-2xl">Contato</h2>
+          <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">Contato</h2>
           <p>
             {CONTROLLER.name}, pessoa física, CPF {CONTROLLER.cpf}.
             <br />

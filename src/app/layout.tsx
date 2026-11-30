@@ -1,19 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Analytics } from "@/components/analytics";
+import { ToastProvider } from "@/components/motion/toast";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
-const outfit = Outfit({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
-});
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  display: "swap",
+  variable: "--font-inter",
 });
 
 const description =
@@ -35,11 +31,21 @@ export const metadata: Metadata = {
     siteName: "sigila",
     title: "sigila",
     description,
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "sigila" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "sigila",
     description,
+    images: ["/og-image.png"],
+  },
+  icons: {
+    icon: [
+      { url: "/brand/svg/icon-app.svg", type: "image/svg+xml" },
+      { url: "/brand/png/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/png/favicon-64.png", sizes: "64x64", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   robots: { index: true, follow: true },
 };
@@ -53,9 +59,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${outfit.variable} ${fraunces.variable} h-full`}>
-      <body className="min-h-full font-sans text-ink antialiased">
-        {children}
+    <html lang="pt-BR" className={`${inter.variable} ${inter.className} h-full`}>
+      <body className="min-h-full bg-background font-sans text-base text-text-primary antialiased">
+        <ToastProvider>{children}</ToastProvider>
         <Analytics />
       </body>
     </html>

@@ -113,7 +113,7 @@ export function ServicesScreen() {
           )}
         </div>
         <Card>
-          <h2 id="novo-servico" className="font-serif text-2xl">{form.id ? "Editar serviço" : "Novo serviço"}</h2>
+          <h2 id="novo-servico" className="font-sans font-bold tracking-tight text-2xl">{form.id ? "Editar serviço" : "Novo serviço"}</h2>
           <form
             className="mt-4 grid gap-3"
             onSubmit={async (event) => {

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SIGILA — cadeado animado (fechar o cofre).
+  A animação CSS não roda em <img src="...">. Use inline, <object> ou o componente React do prompt.
+  Classes: .is-open (arco levantado, S oculto) | .is-closing (anima o fechamento) | padrão = fechado.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -32 256 288" width="256" height="256"
+     role="img" aria-label="Cadeado Sigila fechando" class="sigila-lock" overflow="visible">
+  <style>
+    .sigila-lock { --lock-fill: #8FAF9A; }
+    .sigila-lock .body { fill: var(--lock-fill); }
+    .sigila-lock .shackle { fill: none; stroke: var(--lock-fill); }
+    .sigila-lock .shackle-group {
+      transform: translateY(0);
+    }
+    .sigila-lock .s-hole { opacity: 1; }
+    .sigila-lock.is-open .shackle-group { transform: translateY(-40px); }
+    .sigila-lock.is-open .s-hole { opacity: 0; }
+    @media (prefers-reduced-motion: no-preference) {
+      .sigila-lock.is-closing .shackle-group {
+        animation: sigila-shackle-drop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .sigila-lock.is-closing .s-hole {
+        animation: sigila-s-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sigila-lock .shackle-group,
+      .sigila-lock .s-hole { animation: none !important; }
+      .sigila-lock.is-closing .shackle-group { transform: translateY(0); }
+      .sigila-lock.is-closing .s-hole { opacity: 1; }
+    }
+    @keyframes sigila-shackle-drop {
+      0%   { transform: translateY(-40px); }
+      78%  { transform: translateY(2px); }
+      100% { transform: translateY(0); }
+    }
+    @keyframes sigila-s-in {
+      0%   { opacity: 0; }
+      100% { opacity: 1; }
+    }
+  </style>
+  <defs>
+    <mask id="sigila-keyhole">
+      <rect x="0" y="-32" width="256" height="288" fill="#fff"/>
+      <path class="s-hole" d="M 128.337 201.000 Q 137.539 201.000 144.091 198.302 Q 150.643 195.604 154.112 190.521 Q 157.581 185.439 157.581 178.309 Q 157.581 174.117 156.232 170.793 Q 154.883 167.469 152.089 164.915 Q 149.294 162.362 145.055 160.531 Q 140.815 158.701 135.034 157.544 L 128.723 156.243 Q 124.820 155.424 122.291 154.365 Q 119.762 153.305 118.557 151.883 Q 117.353 150.462 117.353 148.391 Q 117.353 146.223 118.702 144.536 Q 120.051 142.850 122.532 141.911 Q 125.013 140.971 128.241 140.971 Q 133.396 140.971 136.527 143.452 Q 139.659 145.934 139.996 150.270 L 156.135 150.270 Q 155.943 143.043 152.498 137.840 Q 149.053 132.637 142.839 129.818 Q 136.624 127.000 128.096 127.000 Q 119.762 127.000 113.402 129.794 Q 107.043 132.589 103.478 137.599 Q 99.913 142.609 99.913 149.306 Q 99.913 157.207 105.260 162.290 Q 110.608 167.372 120.870 169.492 L 128.241 171.082 Q 132.480 171.949 135.178 173.081 Q 137.876 174.214 139.153 175.707 Q 140.430 177.201 140.430 179.272 Q 140.430 181.585 138.936 183.343 Q 137.443 185.102 134.769 186.065 Q 132.095 187.029 128.434 187.029 Q 124.387 187.029 121.400 185.752 Q 118.413 184.475 116.727 182.042 Q 115.040 179.609 114.896 176.189 L 98.419 176.189 Q 98.467 184.186 102.008 189.727 Q 105.549 195.267 112.246 198.133 Q 118.943 201.000 128.337 201.000 Z" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#sigila-keyhole)">
+    <g class="shackle-group">
+      <path class="shackle lock-shape" d="M 80 130 V 88 A 48 48 0 0 1 176 88 V 130"
+            fill="none" stroke-width="28" stroke-linecap="butt" stroke-linejoin="round"/>
+    </g>
+    <path class="body lock-shape" d="M 72 110 H 184 A 22 22 0 0 1 206 132 V 156 A 78 78 0 0 1 50 156 V 132 A 22 22 0 0 1 72 110 Z" stroke="none"/>
+  </g>
+</svg>

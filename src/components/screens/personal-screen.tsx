@@ -102,22 +102,22 @@ export function PersonalScreen() {
       <div className="grid gap-3 md:grid-cols-3">
         <Card>
           <p className="text-sm text-ink-soft">Entrou (pró-labore)</p>
-          <p className="font-serif text-3xl">{formatBRL(summary.incomeCents)}</p>
+          <p className="font-sans font-semibold tracking-tight text-3xl">{formatBRL(summary.incomeCents)}</p>
         </Card>
         <Card>
           <p className="text-sm text-ink-soft">Contas pagas no mês</p>
-          <p className="font-serif text-3xl">{formatBRL(summary.paidExpensesCents)}</p>
+          <p className="font-sans font-semibold tracking-tight text-3xl">{formatBRL(summary.paidExpensesCents)}</p>
         </Card>
         <Card>
           <p className="text-sm text-ink-soft">Saldo</p>
-          <p className="font-serif text-3xl">{formatBRL(summary.balanceCents)}</p>
+          <p className="font-sans font-semibold tracking-tight text-3xl">{formatBRL(summary.balanceCents)}</p>
         </Card>
       </div>
       <Card className="mt-4">
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-sm text-ink-soft">Meta de guardar</p>
-            <p className="font-serif text-2xl">{goal ? goal.label : "Nenhuma meta neste mês"}</p>
+            <p className="font-sans font-semibold tracking-tight text-2xl">{goal ? goal.label : "Nenhuma meta neste mês"}</p>
           </div>
           <p className="text-sm">
             {formatBRL(summary.savedCents)} de {formatBRL(summary.goalTargetCents)}
@@ -134,7 +134,7 @@ export function PersonalScreen() {
       </Card>
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <Card>
-          <h2 className="font-serif text-2xl">Passar para a conta pessoal</h2>
+          <h2 className="font-sans font-bold tracking-tight text-2xl">Passar para a conta pessoal</h2>
           <form
             className="mt-3 grid gap-3"
             onSubmit={(event) => {
@@ -184,7 +184,7 @@ export function PersonalScreen() {
           </ul>
         </Card>
         <Card>
-          <h2 className="font-serif text-2xl">Conta da casa</h2>
+          <h2 className="font-sans font-bold tracking-tight text-2xl">Conta da casa</h2>
           <form
             className="mt-3 grid gap-3"
             onSubmit={(event) => {
@@ -251,7 +251,7 @@ export function PersonalScreen() {
           </ul>
         </Card>
         <Card>
-          <h2 className="font-serif text-2xl">Meta do mês</h2>
+          <h2 className="font-sans font-bold tracking-tight text-2xl">Meta do mês</h2>
           <form
             className="mt-3 grid gap-3"
             onSubmit={(event) => {
