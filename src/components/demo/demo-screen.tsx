@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CountUp, GrowBar, Reveal } from "@/components/motion/reveal";
 import { SiteFrame } from "@/components/site-frame";
 import { formatBRL } from "@/lib/money";
 
@@ -34,8 +35,9 @@ export function DemoScreen() {
           Começar teste grátis de 14 dias
         </Link>
 
-        <section className="mt-8 rounded-[20px] bg-surface p-4 shadow-[0_0_0_1px_var(--color-border)]">
-          <h2 className="text-lg font-semibold">Agenda de hoje</h2>
+        <Reveal>
+        <section className="mt-10 rounded-[20px] bg-surface p-6 shadow-[0_0_0_1px_var(--color-border)]">
+          <h2 className="text-sm font-medium text-text-secondary">Agenda de hoje</h2>
           <ul className="mt-3 grid gap-2">
             {APPOINTMENTS.map((item) => (
               <li key={item.time} className="grid grid-cols-[64px_1fr] gap-3 text-sm">
@@ -48,9 +50,11 @@ export function DemoScreen() {
             ))}
           </ul>
         </section>
+        </Reveal>
 
-        <section className="mt-4 rounded-[20px] bg-surface p-4 shadow-[0_0_0_1px_var(--color-border)]">
-          <h2 className="text-lg font-semibold">Ficha</h2>
+        <Reveal delay={0.06}>
+        <section className="mt-6 rounded-[20px] bg-surface p-6 shadow-[0_0_0_1px_var(--color-border)]">
+          <h2 className="text-sm font-medium text-text-secondary">Ficha</h2>
           <p className="mt-2 font-mono text-xs break-all text-text-faint">
             EXEMPLO · ciphertext:v1:8f3a…c2e (o servidor só veria isto)
           </p>
@@ -69,9 +73,11 @@ export function DemoScreen() {
             </button>
           )}
         </section>
+        </Reveal>
 
-        <section className="mt-4 rounded-[20px] bg-surface p-4 shadow-[0_0_0_1px_var(--color-border)]">
-          <h2 className="text-lg font-semibold">Quem está devendo</h2>
+        <Reveal delay={0.1}>
+        <section className="mt-6 rounded-[20px] bg-surface p-6 shadow-[0_0_0_1px_var(--color-border)]">
+          <h2 className="text-sm font-medium text-text-secondary">Quem está devendo</h2>
           <ul className="mt-3 grid gap-2 text-sm">
             {OWED.map((item) => (
               <li key={item.name} className="flex justify-between gap-3">
@@ -81,24 +87,23 @@ export function DemoScreen() {
             ))}
           </ul>
         </section>
+        </Reveal>
 
-        <section className="mt-4 grid gap-3 sm:grid-cols-3">
-          <article className="rounded-[20px] bg-surface p-4 shadow-[0_0_0_1px_var(--color-border)]">
-            <p className="text-xs text-text-faint">Faturamento do mês</p>
-            <p className="text-2xl font-semibold">{formatBRL(428000)}</p>
-            <p className="text-xs text-text-secondary">Mês anterior {formatBRL(391000)}</p>
-          </article>
-          <article className="rounded-[20px] bg-surface p-4 shadow-[0_0_0_1px_var(--color-border)]">
-            <p className="text-xs text-text-faint">Lucro</p>
-            <p className="text-2xl font-semibold">{formatBRL(361000)}</p>
-            <p className="text-xs text-text-secondary">Depois do material</p>
-          </article>
-          <article className="rounded-[20px] bg-surface p-4 shadow-[0_0_0_1px_var(--color-border)]">
-            <p className="text-xs text-text-faint">Pró-labore</p>
-            <p className="text-2xl font-semibold">{formatBRL(150000)}</p>
-            <p className="text-xs text-text-secondary">Meta {formatBRL(200000)}</p>
-          </article>
+        <Reveal delay={0.14}>
+        <section className="mt-10 border-t border-border pt-8">
+          <p className="text-xs tracking-[0.14em] text-text-faint uppercase">Faturamento do mês</p>
+          <p className="mt-2 text-5xl font-semibold tracking-tight">
+            <CountUp cents={428000} />
+          </p>
+          <p className="mt-2 text-sm text-text-secondary">Mês anterior {formatBRL(391000)} · lucro <CountUp cents={361000} /></p>
+          <div className="mt-6 max-w-md">
+            <GrowBar label="Este mês" valueLabel={formatBRL(428000)} ratio={1} />
+            <div className="mt-3">
+              <GrowBar label="Mês anterior" valueLabel={formatBRL(391000)} ratio={391000 / 428000} />
+            </div>
+          </div>
         </section>
+        </Reveal>
       </div>
     </SiteFrame>
   );

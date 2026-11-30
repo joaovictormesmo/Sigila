@@ -41,27 +41,28 @@ export async function POST(request: Request) {
     .select("plan, status, trial_ends_at")
     .eq("professional_id", auth.user.id)
     .maybeSingle();
-  if (!subscription.error && subscription.data) {
-    const plan = String(subscription.data.plan);
-    const status = String(subscription.data.status);
-    const snapshot: SubscriptionSnapshot = {
-      plan: plan === "pro" || plan === "studio" ? (plan as PlanId) : "gratis",
-      status: status === "trial" || status === "ativo" ? status : "gratis",
-      trialEndsAt: subscription.data.trial_ends_at ? String(subscription.data.trial_ends_at) : null,
-    };
-    const access = resolveAccess(snapshot, new Date());
-    const monthStart = zonedDayBounds(`${todayInputValue().slice(0, 7)}-01`).startIso;
-    const sent = await supabase
-      .from("reminders")
-      .select("id", { count: "exact", head: true })
-      .eq("professional_id", auth.user.id)
-      .gte("created_at", monthStart);
-    if (!canSendReminder(sent.count ?? 0, access.reminderLimitPerMonth)) {
-      return NextResponse.json(
-        { error: "O plano Grátis permite 50 lembretes por mês. O Pro libera o WhatsApp sem esse teto." },
-        { status: 402 },
-      );
-    }
+  if (subscription.error) {
+    return NextResponse.json({ error: "Não foi possível conferir o plano." }, { status: 503 });
+  }
+  const plan = String(subscription.data?.plan ?? "gratis");
+  const status = String(subscription.data?.status ?? "gratis");
+  const snapshot: SubscriptionSnapshot = {
+    plan: plan === "pro" || plan === "studio" ? (plan as PlanId) : "gratis",
+    status: status === "trial" || status === "ativo" ? status : "gratis",
+    trialEndsAt: subscription.data?.trial_ends_at ? String(subscription.data.trial_ends_at) : null,
+  };
+  const access = resolveAccess(snapshot, new Date());
+  const monthStart = zonedDayBounds(`${todayInputValue().slice(0, 7)}-01`).startIso;
+  const sent = await supabase
+    .from("reminders")
+    .select("id", { count: "exact", head: true })
+    .eq("professional_id", auth.user.id)
+    .gte("created_at", monthStart);
+  if (!canSendReminder(sent.count ?? 0, access.reminderLimitPerMonth)) {
+    return NextResponse.json(
+      { error: "O plano Grátis permite 50 lembretes por mês. O Pro libera o WhatsApp sem esse teto." },
+      { status: 402 },
+    );
   }
 
   const owned = await supabase

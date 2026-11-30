@@ -70,7 +70,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cx("rounded-2xl border border-line bg-card p-4 shadow-sm", className)}>
+    <section className={cx("rounded-2xl border border-line/80 bg-card p-5", className)}>
       {children}
     </section>
   );

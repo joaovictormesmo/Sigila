@@ -5,6 +5,7 @@ import { Areas } from "@/components/landing/areas";
 import { areaToTab, Catalog } from "@/components/landing/catalog";
 import { LandingFooter } from "@/components/landing/footer";
 import { LandingShell } from "@/components/landing/shell";
+import { Reveal } from "@/components/motion/reveal";
 import { PricingTable } from "@/components/pricing/pricing-table";
 import { Stage } from "@/components/landing/stage";
 import "./landing.css";
@@ -23,15 +24,22 @@ export function LandingExperience() {
   return (
     <LandingShell onSearch={focusSearch}>
       <div className="lp-sections">
-        <Stage />
-        <Areas
+        <Reveal>
+          <Stage />
+        </Reveal>
+        <Reveal delay={0.06}>
+          <Areas
           onOpen={(id) => {
             const tab = areaToTab(id);
             setAreaToken(tab ?? id);
             document.getElementById("painel")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
         />
-        <CatalogBridge areaToken={areaToken} focusToken={focusToken} inputRef={inputRef} />
+        </Reveal>
+        <Reveal delay={0.08}>
+          <CatalogBridge areaToken={areaToken} focusToken={focusToken} inputRef={inputRef} />
+        </Reveal>
+        <Reveal delay={0.1}>
         <section id="planos" aria-label="Planos">
           <p className="lp-eyebrow">PLANOS</p>
           <h2 className="mt-1 mb-4 text-2xl font-semibold tracking-tight">14 dias de Pro, sem cartão.</h2>
@@ -42,7 +50,10 @@ export function LandingExperience() {
             </a>
           </p>
         </section>
-        <LandingFooter />
+        </Reveal>
+        <Reveal delay={0.12}>
+          <LandingFooter />
+        </Reveal>
       </div>
     </LandingShell>
   );

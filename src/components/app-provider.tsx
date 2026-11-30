@@ -36,15 +36,9 @@ type AppContextValue = {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-function optimisticTrial(now: Date): AccessSnapshot {
-  return resolveAccess(
-    {
-      plan: "gratis",
-      status: "trial",
-      trialEndsAt: new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    now,
-  );
+function lockedUntilKnown(now: Date): AccessSnapshot {
+  // Sem linha de assinatura, não liberar o Pro. O teste só vale com trial_ends_at no banco.
+  return resolveAccess({ plan: "gratis", status: "gratis", trialEndsAt: null }, now);
 }
 
 function parseSubscription(row: Record<string, unknown> | null): SubscriptionSnapshot | null {
@@ -196,7 +190,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       email,
       profile,
       subscription,
-      access: subscription ? resolveAccess(subscription, new Date()) : optimisticTrial(new Date()),
+      access: subscription ? resolveAccess(subscription, new Date()) : lockedUntilKnown(new Date()),
       vault,
       refresh,
       unlock,

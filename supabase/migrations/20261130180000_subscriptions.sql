@@ -71,6 +71,8 @@ create trigger profiles_grant_trial
   after insert on public.profiles
   for each row execute function public.grant_trial_on_profile();
 
+revoke all on function public.grant_trial_on_profile() from public;
+
 insert into public.subscriptions (
   professional_id, plan, billing, status, trial_started_at, trial_ends_at
 )
