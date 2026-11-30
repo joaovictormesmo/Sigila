@@ -11,6 +11,7 @@ import { clearExampleData, loadExampleData } from "@/lib/example-data";
 import { listAppointments, listGoals, listPayments, listProLabore, listServices } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
 import { listReceivables, materialCostForMonth, sumProLabore, sumRevenue } from "@/lib/finance/calc";
+import { CountUp, GrowBar, Pressable, Reveal } from "@/components/motion/reveal";
 import { formatBRL } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
 import type { AppointmentRow, GoalRow, PaymentRow, ProLaboreRow, ServiceRow } from "@/lib/types";
@@ -22,21 +23,6 @@ type DebtItem = { id: string; name: string; amount: number };
 function shiftMonth(year: number, month: number) {
   if (month === 1) return { year: year - 1, month: 12 };
   return { year, month: month - 1 };
-}
-
-function Bar({ label, value, max }: { label: string; value: number; max: number }) {
-  const width = max <= 0 ? 0 : Math.min(100, Math.round((value / max) * 100));
-  return (
-    <div>
-      <div className="mb-1 flex justify-between gap-3 text-xs text-ink-soft">
-        <span>{label}</span>
-        <span>{formatBRL(value)}</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-paper-deep">
-        <div className="h-full bg-pine" style={{ width: `${width}%` }} />
-      </div>
-    </div>
-  );
 }
 
 export function DashboardScreen() {
@@ -183,100 +169,133 @@ export function DashboardScreen() {
   const link = profile?.slug ? `/b/${profile.slug}` : null;
 
   return (
-    <div>
+    <div className="mx-auto max-w-5xl">
       <PageHeader
         eyebrow={professionLabel(profile?.profession)}
         title={profile?.business_name || "Seu painel"}
-        lede="Hoje, o mês contra o mês anterior, e o que ainda está fiado."
+        lede="Dois números do mês. O resto fica em segundo plano."
       />
-      <div className="mb-4">
+      <div className="mb-8">
         <TrialBanner />
       </div>
       {error ? (
-        <div className="mb-4">
+        <div className="mb-6">
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Card>
-          <h2 className="font-serif text-2xl">Hoje</h2>
-          {today.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-soft">Nenhum atendimento neste dia.</p>
-          ) : (
-            <ul className="mt-3 grid gap-2 text-sm">
-              {today.map((item) => (
-                <li key={item.id} className="flex justify-between gap-3">
-                  <span>{item.time}</span>
-                  <span className="truncate">{item.title}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href="/agenda" className="mt-3 inline-block text-sm underline">
-            Abrir a agenda
-          </Link>
-        </Card>
-        <Card>
-          <h2 className="font-serif text-2xl">Faturamento</h2>
-          <div className="mt-3 grid gap-3">
-            <Bar label="Este mês" value={revenue} max={peak} />
-            <Bar label="Mês anterior" value={previous} max={peak} />
-          </div>
-          <p className="mt-3 text-sm text-ink-soft">Lucro depois do material: {formatBRL(profit)}</p>
-        </Card>
-        <Card>
-          <h2 className="font-serif text-2xl">Fiado</h2>
-          {debts.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-soft">Ninguém deve neste momento.</p>
-          ) : (
-            <ul className="mt-3 grid gap-2 text-sm">
-              {debts.map((item) => (
-                <li key={item.id} className="flex justify-between gap-3">
-                  <span className="truncate">{item.name}</span>
-                  <span>{formatBRL(item.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Card>
-          <h2 className="font-serif text-2xl">Pró-labore</h2>
-          <p className="mt-2 text-3xl font-semibold">{formatBRL(withdrawn)}</p>
-          <p className="text-sm text-ink-soft">Meta do mês: {goal > 0 ? formatBRL(goal) : "ainda não definida"}</p>
-          <div className="mt-3">
-            <Bar label="Retirado" value={withdrawn} max={Math.max(goal, withdrawn, 1)} />
-          </div>
-        </Card>
-      </div>
-      <div className="mt-6 grid gap-3 md:grid-cols-2">
-        <Card>
-          <h2 className="font-serif text-2xl">Link para a cliente</h2>
-          {link ? (
-            <p className="mt-2 break-all text-sm">
-              <Link href={link} className="underline">
-                {link}
-              </Link>
+      <Reveal>
+        <div className="grid gap-10 border-b border-line/80 pb-10 sm:grid-cols-[1.4fr_0.8fr] sm:items-end">
+          <div>
+            <p className="text-xs tracking-[0.14em] text-ink-soft uppercase">Faturamento do mês</p>
+            <p className="mt-2 text-5xl font-semibold tracking-tight text-ink sm:text-6xl">
+              <CountUp cents={revenue} />
             </p>
-          ) : (
-            <p className="mt-2 text-sm text-ink-soft">Defina o link em Ajustes.</p>
-          )}
-        </Card>
-        <Card>
-          <h2 className="font-serif text-2xl">Dados de exemplo</h2>
-          <p className="mt-2 text-sm leading-6 text-ink-soft">
-            Cria uma cliente fictícia, dois serviços e lançamentos marcados como EXEMPLO.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => void withExample("load")}>
-              Carregar exemplo
-            </Button>
-            {hasExample ? (
-              <Button variant="secondary" disabled={busy} onClick={() => void withExample("clear")}>
-                Apagar exemplo
-              </Button>
-            ) : null}
+            <p className="mt-3 text-sm text-ink-soft">
+              Mês anterior {formatBRL(previous)}
+              {previous > 0 ? ` · ${revenue >= previous ? "acima" : "abaixo"}` : ""}
+            </p>
           </div>
-        </Card>
+          <div>
+            <p className="text-xs tracking-[0.14em] text-ink-soft uppercase">Lucro</p>
+            <p className="mt-2 text-3xl font-semibold tracking-tight">
+              <CountUp cents={profit} />
+            </p>
+            <p className="mt-2 text-sm text-ink-soft">Depois do material, antes do pró-labore.</p>
+          </div>
+        </div>
+      </Reveal>
+      <Reveal delay={0.08} className="mt-8 max-w-xl">
+        <div className="grid gap-4">
+          <GrowBar label="Este mês" valueLabel={formatBRL(revenue)} ratio={revenue / peak} />
+          <GrowBar label="Mês anterior" valueLabel={formatBRL(previous)} ratio={previous / peak} />
+        </div>
+      </Reveal>
+      <div className="mt-12 grid gap-8 lg:grid-cols-2">
+        <Reveal>
+          <Pressable>
+            <Card className="border-line/70 shadow-none">
+              <h2 className="text-sm font-medium text-ink-soft">Hoje</h2>
+              {today.length === 0 ? (
+                <p className="mt-4 text-sm text-ink-soft">Nenhum atendimento neste dia.</p>
+              ) : (
+                <ul className="mt-4 grid gap-3 text-sm">
+                  {today.map((item) => (
+                    <li key={item.id} className="flex justify-between gap-3">
+                      <span className="text-ink-soft">{item.time}</span>
+                      <span className="truncate">{item.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link href="/agenda" className="mt-4 inline-block text-sm text-ink-soft underline">
+                Abrir a agenda
+              </Link>
+            </Card>
+          </Pressable>
+        </Reveal>
+        <Reveal delay={0.06}>
+          <Pressable>
+            <Card className="border-line/70 shadow-none">
+              <h2 className="text-sm font-medium text-ink-soft">Quem deve</h2>
+              {debts.length === 0 ? (
+                <p className="mt-4 text-sm text-ink-soft">Ninguém no fiado.</p>
+              ) : (
+                <ul className="mt-4 grid gap-3 text-sm">
+                  {debts.map((item) => (
+                    <li key={item.id} className="flex justify-between gap-3">
+                      <span className="truncate">{item.name}</span>
+                      <span>{formatBRL(item.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </Pressable>
+        </Reveal>
+        <Reveal delay={0.1}>
+          <Pressable>
+            <Card className="border-line/70 shadow-none">
+              <h2 className="text-sm font-medium text-ink-soft">Pró-labore</h2>
+              <p className="mt-3 text-2xl font-semibold tracking-tight">
+                <CountUp cents={withdrawn} />
+              </p>
+              <p className="mt-1 text-sm text-ink-soft">
+                Meta {goal > 0 ? formatBRL(goal) : "ainda não definida"}
+              </p>
+              <div className="mt-4">
+                <GrowBar
+                  label="Retirado"
+                  valueLabel={formatBRL(withdrawn)}
+                  ratio={withdrawn / Math.max(goal, withdrawn, 1)}
+                />
+              </div>
+            </Card>
+          </Pressable>
+        </Reveal>
+        <Reveal delay={0.14}>
+          <Card className="border-line/70 shadow-none">
+            <h2 className="text-sm font-medium text-ink-soft">Link e exemplo</h2>
+            {link ? (
+              <p className="mt-3 break-all text-sm">
+                <Link href={link} className="underline">
+                  {link}
+                </Link>
+              </p>
+            ) : (
+              <p className="mt-3 text-sm text-ink-soft">O link público aparece depois do começo.</p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button disabled={busy} onClick={() => void withExample("load")}>
+                Carregar exemplo
+              </Button>
+              {hasExample ? (
+                <Button variant="secondary" disabled={busy} onClick={() => void withExample("clear")}>
+                  Apagar exemplo
+                </Button>
+              ) : null}
+            </div>
+          </Card>
+        </Reveal>
       </div>
     </div>
   );
