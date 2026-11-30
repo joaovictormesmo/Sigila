@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SiteFrame } from "@/components/site-frame";
 import { Banner, Button, Field, TextInput } from "@/components/ui";
+import { signInWithGoogle } from "@/lib/auth/google";
 import { TERMS_VERSION } from "@/lib/constants";
+import { track } from "@/lib/analytics";
 import { humanizeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_SETUP_MESSAGE } from "@/lib/supabase/env";
@@ -63,6 +65,26 @@ export function EntrarForm() {
         <Button type="submit" disabled={busy}>
           {busy ? "Entrando…" : "Entrar"}
         </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            void signInWithGoogle(false).catch((caught) => setError(humanizeError(caught)));
+          }}
+        >
+          Entrar com Google
+        </Button>
+        <p className="text-sm leading-6 text-ink-soft">
+          A primeira vez com o Google também cria a conta. Leia a{" "}
+          <Link href="/privacidade" className="text-accent underline">
+            Política
+          </Link>{" "}
+          e os{" "}
+          <Link href="/termos" className="text-accent underline">
+            Termos
+          </Link>{" "}
+          antes.
+        </p>
         <p className="text-sm text-ink-soft">
           Ainda não tem conta?{" "}
           <Link href="/cadastro" className="underline">
@@ -120,10 +142,12 @@ export function CadastroForm() {
             return;
           }
           if (!data.session) {
+            track("cadastro");
             setNotice("Enviamos um e-mail de confirmação. Abra o link e depois entre.");
             setBusy(false);
             return;
           }
+          track("cadastro");
           router.push("/comecar");
         }}
       >
@@ -178,6 +202,20 @@ export function CadastroForm() {
         {notice ? <Banner>{notice}</Banner> : null}
         <Button type="submit" disabled={busy}>
           {busy ? "Criando…" : "Criar conta"}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!consent || busy}
+          onClick={() => {
+            if (!consent) {
+              setError("É preciso aceitar a política e os termos para criar a conta.");
+              return;
+            }
+            void signInWithGoogle(true).catch((caught) => setError(humanizeError(caught)));
+          }}
+        >
+          Criar conta com Google
         </Button>
       </form>
     </SiteFrame>

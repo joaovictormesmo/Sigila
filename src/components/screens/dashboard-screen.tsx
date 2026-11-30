@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { FirstSteps } from "@/components/onboarding/first-steps";
 import { TrialBanner } from "@/components/plan/gates";
 import { Banner, Button, Card, PageHeader } from "@/components/ui";
 import { professionLabel } from "@/lib/constants";
@@ -178,6 +179,7 @@ export function DashboardScreen() {
       <div className="mb-8">
         <TrialBanner />
       </div>
+      <FirstSteps />
       {error ? (
         <div className="mb-6">
           <Banner tone="danger">{error}</Banner>
