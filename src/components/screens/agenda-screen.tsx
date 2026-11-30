@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { track } from "@/lib/analytics";
 import {
   Banner,
   Button,
@@ -12,6 +13,7 @@ import {
   Modal,
   PageHeader,
   Select,
+  Skeleton,
   TextArea,
   TextInput,
 } from "@/components/ui";
@@ -38,15 +40,28 @@ import {
   formatDayLabel,
   formatTime,
   todayInputValue,
+  toDateInput,
+  weekdayKey,
   zonedDayBounds,
+  zonedParts,
   zonedWallTimeToUtc,
 } from "@/lib/time";
+
+const WEEK_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+
+function weekStart(date: string) {
+  const index = WEEK_KEYS.indexOf(weekdayKey(date));
+  return addCalendarDays(date, index < 0 ? 0 : -index);
+}
 
 type Opened = { name: string; phone: string; notes: string };
 
 export function AgendaScreen() {
-  const { userId, vault } = useApp();
+  const { userId, vault, access } = useApp();
   const [day, setDay] = useState(todayInputValue());
+  const [view, setView] = useState<"dia" | "semana">("dia");
+  const [loading, setLoading] = useState(true);
+  const [remindersUsed, setRemindersUsed] = useState<number | null>(null);
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [clients, setClients] = useState<ClientRow[]>([]);
@@ -61,29 +76,40 @@ export function AgendaScreen() {
     if (!userId) return;
     const supabase = createClient();
     if (!supabase) return;
-    const bounds = zonedDayBounds(day);
+    const startDay = view === "semana" ? weekStart(day) : day;
+    const endDay = addCalendarDays(startDay, view === "semana" ? 7 : 1);
+    const bounds = {
+      startIso: zonedDayBounds(startDay).startIso,
+      endIso: zonedDayBounds(endDay).startIso,
+    };
     let cancelled = false;
+    setLoading(true);
     void (async () => {
       try {
-        const [nextAppointments, nextServices, nextClients, nextPayments] = await Promise.all([
+        const monthStart = zonedDayBounds(`${day.slice(0, 7)}-01`).startIso;
+        const [nextAppointments, nextServices, nextClients, nextPayments, reminderCount] = await Promise.all([
           listAppointments(supabase, userId, bounds.startIso, bounds.endIso),
           listServices(supabase, userId),
           listClients(supabase, userId),
           listPayments(supabase, userId),
+          supabase.from("reminders").select("id", { count: "exact", head: true }).eq("professional_id", userId).gte("created_at", monthStart),
         ]);
         if (cancelled) return;
         setAppointments(nextAppointments as AppointmentRow[]);
         setServices(nextServices as ServiceRow[]);
         setClients(nextClients as ClientRow[]);
         setPayments(nextPayments as PaymentRow[]);
+        setRemindersUsed(reminderCount.count ?? 0);
       } catch (caught) {
         if (!cancelled) setError(humanizeError(caught));
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [userId, day, reloadKey]);
+  }, [userId, day, reloadKey, view]);
 
   useEffect(() => {
     if (vault.status !== "unlocked") {
@@ -151,6 +177,7 @@ export function AgendaScreen() {
         lede={formatDayLabel(day)}
         action={
           <Button
+            className="hidden md:inline-flex"
             onClick={() => {
               if (!unlocked) {
                 setError("Abra o cofre para gravar o nome da cliente.");
@@ -159,11 +186,34 @@ export function AgendaScreen() {
               setEditor("new");
             }}
           >
-            Novo horário
+            Novo atendimento
           </Button>
         }
       />
+      {access.reminderLimitPerMonth && remindersUsed !== null ? (
+        <div className="mb-4">
+          <Banner tone={remindersUsed / access.reminderLimitPerMonth >= 0.8 ? "warn" : "info"}>
+            {remindersUsed} de {access.reminderLimitPerMonth} lembretes usados neste mês.
+            {remindersUsed / access.reminderLimitPerMonth >= 0.8
+              ? " Você está perto do limite do Grátis."
+              : ""}
+          </Banner>
+        </div>
+      ) : null}
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Visão da agenda" className="inline-flex rounded-full border border-border p-1">
+          {(["dia", "semana"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={view === item}
+              className={`min-h-11 rounded-full px-4 ${view === item ? "bg-primary text-on-primary" : ""}`}
+              onClick={() => setView(item)}
+            >
+              {item === "dia" ? "Dia" : "Semana"}
+            </button>
+          ))}
+        </div>
         <Button variant="secondary" onClick={() => setDay(addCalendarDays(day, -1))}>
           Dia anterior
         </Button>
@@ -180,8 +230,67 @@ export function AgendaScreen() {
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
-      {appointments.length === 0 ? (
-        <EmptyState title="Dia livre">Nenhum atendimento neste dia.</EmptyState>
+      {loading ? (
+        <div className="grid gap-3" aria-busy="true" aria-label="Carregando a agenda">
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
+      ) : appointments.length === 0 ? (
+        <EmptyState
+          title="Dia livre"
+          action={
+            <Button
+              onClick={() => {
+                if (!unlocked) {
+                  setError("Abra o cofre para gravar o nome da cliente.");
+                  return;
+                }
+                setEditor("new");
+              }}
+            >
+              Novo atendimento
+            </Button>
+          }
+        >
+          Nenhum atendimento neste período. Marque o primeiro quando quiser.
+        </EmptyState>
+      ) : view === "semana" ? (
+        <div className="grid gap-4">
+          {Array.from({ length: 7 }, (_, index) => addCalendarDays(weekStart(day), index)).map((date) => {
+            const rows = appointments.filter((row) => {
+              const parts = zonedParts(new Date(row.starts_at));
+              return toDateInput(parts.year, parts.month, parts.day) === date;
+            });
+            return (
+              <section key={date}>
+                <h2 className="text-base capitalize text-text-secondary">{formatDayLabel(date)}</h2>
+                {rows.length === 0 ? (
+                  <p className="mt-1 text-sm text-text-faint">Nenhum horário.</p>
+                ) : (
+                  <ul className="mt-2 grid gap-2">
+                    {rows.map((row) => (
+                      <li key={row.id}>
+                        <button
+                          type="button"
+                          className="flex min-h-11 w-full items-center justify-between rounded-2xl border border-border bg-surface px-4 text-left"
+                          onClick={() => {
+                            setDay(date);
+                            setView("dia");
+                          }}
+                        >
+                          <span>
+                            {formatTime(row.starts_at)} · {openedAppointments.get(row.id)?.name || "Ficha protegida"}
+                          </span>
+                          <span className="text-sm text-accent">Ver o dia</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
       ) : (
         <div className="grid gap-3">
           {appointments.map((row) => {
@@ -278,6 +387,19 @@ export function AgendaScreen() {
           }}
         />
       ) : null}
+      <button
+        type="button"
+        className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-semibold text-on-primary md:hidden"
+        onClick={() => {
+          if (!unlocked) {
+            setError("Abra o cofre para gravar o nome da cliente.");
+            return;
+          }
+          setEditor("new");
+        }}
+      >
+        Novo atendimento
+      </button>
     </div>
   );
 
@@ -491,6 +613,10 @@ function AppointmentDialog({
                 .eq("appointment_id", editing.id)
                 .eq("status", "pendente");
             } else {
+              const existing = await supabase
+                .from("appointments")
+                .select("id", { count: "exact", head: true })
+                .eq("professional_id", userId);
               await createAppointment(supabase, {
                 professionalId: userId,
                 clientId: nextClientId,
@@ -502,6 +628,7 @@ function AppointmentDialog({
                 contactCipher: contact,
                 notesCipher,
               });
+              if ((existing.count ?? 0) === 0) track("primeiro_atendimento");
             }
             onSaved();
           } catch (caught) {

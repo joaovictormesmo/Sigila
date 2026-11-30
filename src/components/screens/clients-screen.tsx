@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
-import { canCreateClient } from "@/lib/plans/access";
+import { canCreateClient, clientMode } from "@/lib/plans/access";
 import { Banner, Button, Card, EmptyState, ExampleBadge, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
 import { emptyClient, openClient, type ClientSensitive } from "@/lib/crypto/records";
 import { encryptJson } from "@/lib/crypto/vault";
@@ -64,6 +64,10 @@ export function ClientsScreen() {
   }, [rows, vault]);
 
   const unlocked = vault.status === "unlocked";
+  const oldestFirst = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const indexById = new Map(oldestFirst.map((row, index) => [row.id, index]));
+  const limit = access.clientLimit;
+  const nearLimit = limit !== null && rows.length / limit >= 0.8;
   const visible = rows.filter((row) => {
     if (!query.trim()) return true;
     const name = opened.get(row.id)?.name ?? "";
@@ -86,6 +90,19 @@ export function ClientsScreen() {
           <Banner tone="warn">Abra o cofre para ver os nomes e cadastrar uma ficha.</Banner>
         </div>
       ) : null}
+      {vault.status === "unlocked" && rows.length > 0 && opened.size < rows.length ? (
+        <p className="mb-4 text-base text-text-secondary">Abrindo as fichas neste aparelho…</p>
+      ) : null}
+      {limit !== null && nearLimit ? (
+        <div className="mb-4">
+          <Banner tone={rows.length >= limit ? "warn" : "info"}>
+            {rows.length} de {limit} clientes do plano Grátis.
+            {rows.length >= limit
+              ? " O limite foi atingido: novas fichas ficam bloqueadas e o que passar fica só para leitura."
+              : " Ainda dá para cadastrar mais algumas antes do limite."}
+          </Banner>
+        </div>
+      ) : null}
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="grid gap-3">
           <TextInput
@@ -95,7 +112,16 @@ export function ClientsScreen() {
             onChange={(event) => setQuery(event.target.value)}
           />
           {visible.length === 0 ? (
-            <EmptyState title="Nenhuma ficha">Quando você cadastrar, ela aparece aqui.</EmptyState>
+            <EmptyState
+              title="Nenhuma ficha"
+              action={
+                <a href="#nova-ficha" className="inline-flex min-h-11 items-center text-accent underline">
+                  Cadastrar a primeira
+                </a>
+              }
+            >
+              Quando você cadastrar, ela aparece aqui.
+            </EmptyState>
           ) : (
             visible.map((row) => (
               <Link key={row.id} href={`/clientes/${row.id}`}>
@@ -106,6 +132,9 @@ export function ClientsScreen() {
                       <p className="text-sm text-ink-soft">Desde {formatDateTime(row.created_at)}</p>
                     </div>
                     {row.is_example ? <ExampleBadge /> : null}
+                    {clientMode(indexById.get(row.id) ?? 0, limit) === "readonly" ? (
+                      <span className="text-sm text-warning">Só leitura</span>
+                    ) : null}
                   </div>
                 </Card>
               </Link>
@@ -113,7 +142,7 @@ export function ClientsScreen() {
           )}
         </div>
         <Card>
-          <h2 className="font-serif text-2xl">Nova ficha</h2>
+          <h2 id="nova-ficha" className="font-serif text-2xl">Nova ficha</h2>
           <form
             className="mt-4 grid gap-3"
             onSubmit={async (event) => {

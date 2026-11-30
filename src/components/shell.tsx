@@ -81,18 +81,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-full md:grid md:grid-cols-[240px_1fr]">
-      <aside className="hidden flex-col bg-pine text-paper md:flex">
+      <aside className="hidden flex-col bg-chrome text-chrome-text md:flex">
         <div className="px-5 py-6">
           <Logo light />
-          <p className="mt-3 text-sm text-paper/80">{profile.business_name || "Seu estúdio"}</p>
+          <p className="mt-3 text-base text-chrome-mute">{profile.business_name || "Seu estúdio"}</p>
         </div>
         <nav className="grid gap-1 px-3">
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-xl px-3 py-2 text-sm ${
-                isActive(pathname, item.href) ? "bg-white/15 text-white" : "text-paper/85 hover:bg-white/10"
+              className={`min-h-11 rounded-xl px-3 py-2 text-base ${
+                isActive(pathname, item.href) ? "bg-primary text-on-primary" : "text-chrome-mute hover:bg-chrome-hover hover:text-chrome-text"
               }`}
             >
               {item.label}
@@ -102,7 +102,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => void signOut()}
-          className="mx-3 mt-auto mb-4 rounded-xl px-3 py-2 text-left text-sm text-paper/80 hover:bg-white/10"
+          className="mx-3 mt-auto mb-4 min-h-11 rounded-xl px-3 py-2 text-left text-base text-chrome-mute hover:bg-chrome-hover"
         >
           Sair
         </button>
@@ -120,8 +120,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
-                  isActive(pathname, item.href) ? "bg-pine text-white" : "bg-card text-ink"
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-base ${
+                  isActive(pathname, item.href) ? "bg-primary text-on-primary" : "bg-surface text-text-primary"
                 }`}
               >
                 {item.label}
@@ -145,9 +145,30 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         )}
+        <OfflineNotice />
         <div className="px-4 py-6 md:px-8">{children}</div>
       </div>
       <UnlockDialog open={unlockOpen} onClose={() => setUnlockOpen(false)} />
+    </div>
+  );
+}
+
+function OfflineNotice() {
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+  if (!offline) return null;
+  return (
+    <div className="px-4 pt-4 md:px-8">
+      <Banner tone="warn">Sem internet. Dá para olhar o que já abriu. Gravar espera a conexão voltar.</Banner>
     </div>
   );
 }
@@ -203,8 +224,8 @@ function UnlockDialog({ open, onClose }: { open: boolean; onClose: () => void })
           <Button type="button" variant="ghost" onClick={onClose}>
             Agora não
           </Button>
-          <Button type="submit" disabled={busy}>
-            {busy ? "Abrindo…" : "Abrir"}
+            <Button type="submit" disabled={busy} aria-busy={busy}>
+            {busy ? "Conferindo a frase neste aparelho…" : "Abrir"}
           </Button>
         </div>
       </form>

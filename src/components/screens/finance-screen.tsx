@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
-import { Banner, Card, EmptyState, PageHeader, TextInput } from "@/components/ui";
+import { Banner, Button, Card, EmptyState, PageHeader, TextInput } from "@/components/ui";
 import { listAppointments, listPayments, listProLabore, listServices } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
 import {
@@ -82,20 +83,27 @@ export function FinanceScreen() {
   return (
     <div>
       <PageHeader
-        title="Financeiro"
-        lede="Receita é o que foi marcado como pago no mês. O material entra uma vez por atendimento. Pró-labore sai do caixa, mas não muda o lucro de cada serviço."
+        title="Caixa do negócio"
+        lede="Entradas são o que foi marcado como pago no mês. O fiado fica em a receber, separado das contas pessoais."
         action={<TextInput type="month" className="max-w-44" value={month} onChange={(event) => setMonth(event.target.value)} />}
       />
+      <p className="mb-4 text-base text-text-secondary">
+        As contas da casa ficam em <Link href="/pessoal" className="text-accent underline">Pessoal</Link>.
+      </p>
       {error ? (
         <div className="mb-4">
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
       <p className="mb-4 text-sm capitalize text-ink-soft">{formatMonth(safeYear, safeMonth)}</p>
-      <div className="grid gap-3 md:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-3">
         <Card>
-          <p className="text-sm text-ink-soft">Receita</p>
+          <p className="text-sm text-ink-soft">Entradas</p>
           <p className="font-serif text-3xl">{formatBRL(revenue)}</p>
+        </Card>
+        <Card>
+          <p className="text-sm text-ink-soft">A receber</p>
+          <p className="font-serif text-3xl">{formatBRL(receivablesTotal(financePayments))}</p>
         </Card>
         <Card>
           <p className="text-sm text-ink-soft">Material</p>
@@ -111,9 +119,46 @@ export function FinanceScreen() {
         </Card>
       </div>
       <p className="mt-3 text-sm text-ink-soft">Fiado em aberto, somando todos os meses: {formatBRL(receivablesTotal(financePayments))}.</p>
-      <h2 className="mt-8 mb-3 font-serif text-2xl">Lucro por serviço</h2>
+      <div className="mt-8 mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-serif text-2xl">Lucro por serviço</h2>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            const lines = [
+              ["mês", "entradas", "a receber", "lucro"],
+              [month, String(revenue / 100), String(receivablesTotal(financePayments) / 100), String((revenue - material) / 100)],
+              [],
+              ["serviço", "atendimentos", "receita", "material", "lucro"],
+              ...rows.map((row) => [
+                row.serviceName,
+                String(row.count),
+                String(row.revenueCents / 100),
+                String(row.materialCents / 100),
+                String(row.profitCents / 100),
+              ]),
+            ];
+            const csv = lines
+              .map((line) => line.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","))
+              .join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.download = `sigila-caixa-${month}.csv`;
+            anchor.click();
+            URL.revokeObjectURL(url);
+          }}
+        >
+          Exportar CSV
+        </Button>
+      </div>
       {rows.length === 0 ? (
-        <EmptyState title="Sem pagamentos neste mês">Quando um atendimento for marcado como pago, ele entra aqui.</EmptyState>
+        <EmptyState
+          title="Sem pagamentos neste mês"
+          action={<Link href="/agenda" className="inline-flex min-h-11 items-center text-accent underline">Abrir a agenda</Link>}
+        >
+          Quando um atendimento for marcado como pago, ele entra aqui.
+        </EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-line bg-card">
           <table className="w-full min-w-[36rem] text-left text-sm">

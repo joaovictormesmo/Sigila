@@ -53,7 +53,12 @@ export function ServicesScreen() {
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="grid gap-3">
           {rows.length === 0 ? (
-            <EmptyState title="Nenhum serviço ainda">Cadastre o que você faz. O link público só mostra os ativos.</EmptyState>
+            <EmptyState
+              title="Nenhum serviço ainda"
+              action={<a href="#novo-servico" className="inline-flex min-h-11 items-center text-accent underline">Cadastrar serviço</a>}
+            >
+              Cadastre o que você faz. O link público só mostra os ativos.
+            </EmptyState>
           ) : (
             rows.map((row) => (
               <Card key={row.id}>
@@ -108,7 +113,7 @@ export function ServicesScreen() {
           )}
         </div>
         <Card>
-          <h2 className="font-serif text-2xl">{form.id ? "Editar serviço" : "Novo serviço"}</h2>
+          <h2 id="novo-servico" className="font-serif text-2xl">{form.id ? "Editar serviço" : "Novo serviço"}</h2>
           <form
             className="mt-4 grid gap-3"
             onSubmit={async (event) => {
