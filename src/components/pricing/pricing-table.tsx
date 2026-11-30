@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { PLAN_ORDER, PLANS, monthlyEquivalent, priceFor, type BillingPeriod, type PlanId } from "@/lib/plans/config";
+import { PLAN_ORDER, PLANS, TRIAL_DAYS, monthlyEquivalent, priceFor, type BillingPeriod, type PlanId } from "@/lib/plans/config";
 import { subscriptionCheckout } from "@/lib/payments/gateway";
 import { formatBRL } from "@/lib/money";
 
@@ -37,11 +37,21 @@ export function PricingTable({ checkout = false }: { checkout?: boolean }) {
         {PLAN_ORDER.map((id) => {
           const plan = PLANS[id];
           const equivalent = monthlyEquivalent(plan, period);
+          const featured = id === "pro";
           return (
-            <article key={id} className="grid content-start gap-3 rounded-[20px] bg-surface p-5 shadow-[0_0_0_1px_var(--color-border)]">
+            <article
+              key={id}
+              className={`grid content-start gap-3 rounded-[20px] bg-surface p-5 shadow-[0_0_0_1px_var(--color-border)] ${featured ? "ring-2 ring-ink" : ""}`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-lg font-semibold">{plan.name}</h3>
-                {plan.comingSoon ? <span className="text-[11px] uppercase tracking-wide text-text-faint">Em breve</span> : null}
+                {featured ? (
+                  <span className="rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-paper">
+                    {TRIAL_DAYS} dias grátis
+                  </span>
+                ) : plan.comingSoon ? (
+                  <span className="text-[11px] uppercase tracking-wide text-text-faint">Em breve</span>
+                ) : null}
               </div>
               <p className="text-sm text-text-secondary">{plan.summary}</p>
               <p className="text-3xl font-semibold tracking-tight">
@@ -79,6 +89,10 @@ export function PricingTable({ checkout = false }: { checkout?: boolean }) {
                 >
                   Assinar
                 </button>
+              ) : featured ? (
+                <Link href="/cadastro" className="mt-2 inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary">
+                  Testar {TRIAL_DAYS} dias grátis
+                </Link>
               ) : (
                 <Link href="/planos" className="mt-2 inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary">
                   Ver preços
