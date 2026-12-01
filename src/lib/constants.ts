@@ -2,10 +2,10 @@
  * Versão gravada na conta no cadastro. Mude quando reescrever a política ou os termos,
  * e atualize LEGAL_UPDATED_LABEL na mesma alteração.
  */
-export const TERMS_VERSION = "2026-11-30";
+export const TERMS_VERSION = "2026-12-01";
 
 /** Data de vigência mostrada nas páginas legais. */
-export const LEGAL_UPDATED_LABEL = "30 de novembro de 2026";
+export const LEGAL_UPDATED_LABEL = "1º de dezembro de 2026";
 
 /** Controlador dos dados da conta. Os textos jurídicos usam estes valores. */
 export const CONTROLLER = {

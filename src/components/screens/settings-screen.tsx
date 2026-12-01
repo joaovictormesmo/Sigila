@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { useToast } from "@/components/motion/toast";
 import { WorkHoursEditor } from "@/components/work-hours-editor";
+import { SuggestedServices } from "@/components/service-presets";
 import { Banner, Button, Card, Field, PageHeader, TextInput } from "@/components/ui";
 import { buildReadableExport, collectAccountData, downloadJson } from "@/lib/lgpd/export";
 import { humanizeError } from "@/lib/errors";
@@ -88,13 +89,23 @@ export function SettingsScreen() {
           <Field label="Telefone">
             <TextInput value={phone} onChange={(event) => setPhone(event.target.value)} />
           </Field>
-          <Field label="Link" hint={slug ? `${origin}/b/${slugify(slug)}` : undefined}>
+          <Field
+            label="Link"
+            hint={
+              slug
+                ? `Agenda: ${origin}/b/${slugify(slug)} · Ficha: ${origin}/c/${slugify(slug)}`
+                : undefined
+            }
+          >
             <TextInput value={slug} onChange={(event) => setSlug(slugify(event.target.value))} />
           </Field>
           {slug ? (
             <div className="flex flex-wrap gap-2">
               <a className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline" href={`/b/${slugify(slug)}`}>
                 Abrir o link da cliente
+              </a>
+              <a className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline" href={`/c/${slugify(slug)}`}>
+                Abrir o autocadastro
               </a>
               <Button
                 type="button"
@@ -120,6 +131,9 @@ export function SettingsScreen() {
             Salvar estúdio
           </Button>
         </form>
+      </Card>
+      <Card>
+        <SuggestedServices />
       </Card>
       <Card>
         <h2 className="font-sans font-bold tracking-tight text-2xl">Cofre</h2>

@@ -1,6 +1,11 @@
+import { asAnamnesis, emptyAnamnesis, type Anamnesis } from "@/lib/anamnesis";
 import { decryptJson, hybridDecrypt, type UnlockedVault } from "@/lib/crypto/vault";
 
-/** O que fica dentro do ciphertext da ficha. O banco não vê estes campos. */
+/**
+ * O que fica dentro do ciphertext da ficha. O banco não vê estes campos.
+ * `email` continua no pacote para fichas antigas. A ficha nova não pede.
+ * `notes` é o texto livre (observações). A anamnese estruturada vai em `anamnesis`.
+ */
 export type ClientSensitive = {
   name: string;
   phone: string;
@@ -8,6 +13,7 @@ export type ClientSensitive = {
   birthdate: string;
   address: string;
   notes: string;
+  anamnesis: Anamnesis;
 };
 
 export type ContactSnapshot = {
@@ -22,7 +28,7 @@ export type PhotoMeta = {
 };
 
 export function emptyClient(): ClientSensitive {
-  return { name: "", phone: "", email: "", birthdate: "", address: "", notes: "" };
+  return { name: "", phone: "", email: "", birthdate: "", address: "", notes: "", anamnesis: emptyAnamnesis() };
 }
 
 export function asClientSensitive(value: unknown): ClientSensitive {
@@ -35,6 +41,7 @@ export function asClientSensitive(value: unknown): ClientSensitive {
     birthdate: text("birthdate"),
     address: text("address"),
     notes: text("notes"),
+    anamnesis: asAnamnesis(source.anamnesis),
   };
 }
 

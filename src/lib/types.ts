@@ -39,6 +39,17 @@ export type ClientRow = {
   created_at: string;
 };
 
+/** Cadastro preenchido pela cliente. Texto legível até a profissional cifrar e apagar. */
+export type PendingIntakeRow = {
+  id: string;
+  name: string;
+  phone: string;
+  notes: string;
+  anamnesis: unknown;
+  created_at: string;
+  expires_at: string;
+};
+
 export type PhotoRow = {
   id: string;
   storage_path: string;

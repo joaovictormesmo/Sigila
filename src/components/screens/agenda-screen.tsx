@@ -22,7 +22,7 @@ import {
   TextInput,
 } from "@/components/ui";
 import { APPOINTMENT_STATUS, PAYMENT_METHODS, type PaymentMethod } from "@/lib/constants";
-import { openClient, openContact, openNotes, type ClientSensitive } from "@/lib/crypto/records";
+import { emptyClient, openClient, openContact, openNotes, type ClientSensitive } from "@/lib/crypto/records";
 import { encryptJson } from "@/lib/crypto/vault";
 import {
   applyPaymentMethod,
@@ -132,14 +132,7 @@ export function AgendaScreen() {
         try {
           clientMap.set(row.id, await openClient(keys.aesKey, row.ciphertext, row.iv));
         } catch {
-          clientMap.set(row.id, {
-            name: "Não foi possível abrir",
-            phone: "",
-            email: "",
-            birthdate: "",
-            address: "",
-            notes: "",
-          });
+          clientMap.set(row.id, { ...emptyClient(), name: "Não foi possível abrir" });
         }
       }
       const appointmentMap = new Map<string, Opened>();
@@ -664,12 +657,9 @@ function AppointmentDialog({
             if (clientId === "new") {
               if (!contactName) throw new Error("Diga o nome da cliente.");
               const cipher = await encryptJson(aesKey, {
+                ...emptyClient(),
                 name: contactName,
                 phone: contactPhone,
-                email: "",
-                birthdate: "",
-                address: "",
-                notes: "",
               });
               const created = await insertClient(supabase, {
                 professionalId: userId,

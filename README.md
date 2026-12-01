@@ -10,7 +10,8 @@ A ideia do nome é o sigilo: anamnese, telefone da cliente e fotos são cifrados
 - Catálogo de serviços com duração, preço e custo de material.
 - Agenda do dia, com criar, editar, concluir e cancelar.
 - Link público `/b/seu-estudio` para a cliente escolher serviço e horário livre. O nome dela é cifrado com a chave pública do estúdio.
-- Fichas com histórico, anamnese e fotos. A foto sobe já cifrada.
+- Fichas com histórico, anamnese semi-pronta (sem e-mail) e fotos. A foto sobe já cifrada.
+- Link público `/c/seu-estudio` para a cliente preencher a ficha. O texto fica pendente, visível só para a profissional, até ela cifrar no cofre e apagar a cópia.
 - Recebimentos: Pix, cartão, dinheiro ou fiado, e a lista de quem deve.
 - Painel do negócio: receita do mês, material, lucro por serviço, contas a receber.
 - Financeiro pessoal: pró-labore, contas da casa e uma meta simples do mês.
@@ -27,6 +28,8 @@ Preços e a duração do teste ficam em `src/lib/plans/config.ts`.
 - O Studio está marcado com `comingSoon: true` porque ainda não há várias profissionais na mesma conta.
 
 Rode também a migração `supabase/migrations/20261130180000_subscriptions.sql`. O gatilho grava 14 dias. Se mudar `TRIAL_DAYS`, mude o `interval '14 days'` nesse arquivo para o mesmo número. O checkout de assinatura ainda não cobra: a função é `subscriptionCheckout()` em `src/lib/payments/gateway.ts`.
+
+O autocadastro da cliente precisa de `supabase/migrations/20261201120000_pending_intakes.sql` no SQL Editor. Sem esse arquivo, o link `/c/seu-estudio` não grava. A frase-senha do cofre não entra nessa tabela: a profissional cifra no navegador e a linha em texto é apagada.
 
 ## O que ainda é stub
 

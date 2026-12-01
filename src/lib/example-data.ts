@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { emptyAnamnesis } from "@/lib/anamnesis";
 import { encryptJson } from "@/lib/crypto/vault";
 import {
   createAppointment,
@@ -102,8 +103,15 @@ export async function loadExampleData(
     email: "cliente.exemplo@sigila.local",
     birthdate: "",
     address: "",
-    notes:
-      "EXEMPLO FICTÍCIO — alergia a esmalte vermelho. Apague estes dados quando não precisar mais.",
+    notes: "EXEMPLO FICTÍCIO. Apague estes dados quando não precisar mais.",
+    anamnesis: {
+      ...emptyAnamnesis(),
+      alergias: "sim",
+      alergiasQual: "esmalte vermelho",
+      herpes: "nao",
+      tipoPele: "mista",
+      consentimento: true,
+    },
   });
   const client = await insertClient(supabase, {
     professionalId: userId,
