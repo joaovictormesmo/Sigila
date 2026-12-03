@@ -38,13 +38,7 @@ export function Pressable({
   children: React.ReactNode;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
-  return (
-    <motion.div className={className} whileHover={{ y: -2 }} whileTap={{ scale: 0.985 }} transition={{ duration: 0.16 }}>
-      {children}
-    </motion.div>
-  );
+  return <div className={className ? `${className} shadow-press` : "shadow-press"}>{children}</div>;
 }
 
 export function CountUp({ cents }: { cents: number }) {
