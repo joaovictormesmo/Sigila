@@ -14,6 +14,11 @@ export type Profile = {
   terms_version: string | null;
   timezone: string;
   work_hours: WorkHours;
+  booking_min_notice_minutes: number;
+  booking_horizon_days: number;
+  booking_change_deadline_hours: number;
+  cancellation_policy: string;
+  booking_important_notes: string;
   kdf_salt: string | null;
   kdf_iterations: number | null;
   public_key_spki: string | null;
@@ -29,6 +34,43 @@ export type ServiceRow = {
   material_cost_cents: number;
   active: boolean;
   is_example: boolean;
+  category: string;
+  sort_order: number;
+  buffer_minutes: number;
+  public_slug: string | null;
+};
+
+export type ServiceVariantRow = {
+  id: string;
+  service_id: string;
+  name: string;
+  price_cents: number;
+  duration_minutes: number;
+  sort_order: number;
+  active: boolean;
+};
+
+export type ServiceAddonRow = {
+  id: string;
+  service_id: string;
+  name: string;
+  price_cents: number;
+  extra_minutes: number;
+  sort_order: number;
+  active: boolean;
+};
+
+export type AppointmentItemRow = {
+  id: string;
+  appointment_id: string;
+  service_id: string | null;
+  variant_id: string | null;
+  addon_id: string | null;
+  kind: "service" | "addon";
+  name: string;
+  price_cents: number;
+  duration_minutes: number;
+  sort_order: number;
 };
 
 export type ClientRow = {
@@ -75,6 +117,7 @@ export type AppointmentRow = {
   notes_ciphertext: string | null;
   notes_iv: string | null;
   is_example: boolean;
+  buffer_minutes?: number;
 };
 
 export type PaymentRow = {

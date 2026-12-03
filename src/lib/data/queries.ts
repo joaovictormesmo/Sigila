@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PaymentMethod } from "@/lib/constants";
 import { manualCharge } from "@/lib/payments/gateway";
+import { presetSortOrder, type ServicePreset } from "@/lib/services/presets";
 
 function unwrap<T>(result: { data: T; error: { message: string } | null }): T {
   if (result.error) throw result.error;
@@ -13,7 +14,39 @@ export async function listServices(supabase: SupabaseClient, userId: string) {
       .from("services")
       .select("*")
       .eq("professional_id", userId)
+      .order("sort_order")
       .order("name"),
+  );
+}
+
+export async function listServiceVariants(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase
+      .from("service_variants")
+      .select("*")
+      .eq("professional_id", userId)
+      .order("sort_order"),
+  );
+}
+
+export async function listServiceAddons(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase
+      .from("service_addons")
+      .select("*")
+      .eq("professional_id", userId)
+      .order("sort_order"),
+  );
+}
+
+export async function listAppointmentItems(supabase: SupabaseClient, appointmentIds: string[]) {
+  if (appointmentIds.length === 0) return [];
+  return unwrap(
+    await supabase
+      .from("appointment_items")
+      .select("*")
+      .in("appointment_id", appointmentIds)
+      .order("sort_order"),
   );
 }
 
@@ -27,6 +60,10 @@ export async function saveService(
     priceCents: number;
     materialCostCents: number;
     active: boolean;
+    category?: string;
+    bufferMinutes?: number;
+    publicSlug?: string | null;
+    sortOrder?: number;
   },
 ) {
   const payload = {
@@ -36,6 +73,10 @@ export async function saveService(
     price_cents: input.priceCents,
     material_cost_cents: input.materialCostCents,
     active: input.active,
+    ...(input.category !== undefined ? { category: input.category } : {}),
+    ...(input.bufferMinutes !== undefined ? { buffer_minutes: input.bufferMinutes } : {}),
+    ...(input.publicSlug !== undefined ? { public_slug: input.publicSlug } : {}),
+    ...(input.sortOrder !== undefined ? { sort_order: input.sortOrder } : {}),
   };
   if (input.id) {
     return unwrap(
@@ -174,6 +215,7 @@ export async function createAppointment(
     notesCipher: { ciphertextB64: string; ivB64: string } | null;
     isExample?: boolean;
     status?: string;
+    bufferMinutes?: number;
   },
 ) {
   const appointment = unwrap(
@@ -194,6 +236,7 @@ export async function createAppointment(
         notes_ciphertext: input.notesCipher?.ciphertextB64 ?? null,
         notes_iv: input.notesCipher?.ivB64 ?? null,
         is_example: input.isExample ?? false,
+        ...(input.bufferMinutes !== undefined ? { buffer_minutes: input.bufferMinutes } : {}),
       })
       .select("*")
       .single(),
@@ -426,18 +469,63 @@ export async function fetchPublicProfessional(supabase: SupabaseClient, slug: st
   return unwrap(await supabase.rpc("get_public_professional", { p_slug: slug }));
 }
 
+export async function bookPublicVisit(
+  supabase: SupabaseClient,
+  input: {
+    slug: string;
+    startsAt: string;
+    items: Array<{ serviceId: string; variantId: string | null; addonIds: string[] }>;
+    ciphertextB64: string;
+    ivB64: string;
+    wrappedKeyB64: string;
+  },
+) {
+  return unwrap(
+    await supabase.rpc("create_public_booking_v2", {
+      p_slug: input.slug,
+      p_starts_at: input.startsAt,
+      p_items: input.items.map((item) => ({
+        service_id: item.serviceId,
+        variant_id: item.variantId,
+        addon_ids: item.addonIds,
+      })),
+      p_contact_ciphertext: input.ciphertextB64,
+      p_contact_iv: input.ivB64,
+      p_contact_wrapped_key: input.wrappedKeyB64,
+    }),
+  ) as { id: string; manage_token: string };
+}
+
+export async function fetchManagedBooking(supabase: SupabaseClient, slug: string, token: string) {
+  return unwrap(await supabase.rpc("get_public_booking_manage", { p_slug: slug, p_token: token }));
+}
+
+export async function cancelManagedBooking(supabase: SupabaseClient, slug: string, token: string) {
+  return unwrap(await supabase.rpc("cancel_public_booking", { p_slug: slug, p_token: token }));
+}
+
+export async function rescheduleManagedBooking(
+  supabase: SupabaseClient,
+  slug: string,
+  token: string,
+  startsAt: string,
+) {
+  return unwrap(
+    await supabase.rpc("reschedule_public_booking", {
+      p_slug: slug,
+      p_token: token,
+      p_starts_at: startsAt,
+    }),
+  );
+}
+
 export async function insertServicePresets(
   supabase: SupabaseClient,
   professionalId: string,
-  presets: Array<{
-    name: string;
-    durationMinutes: number;
-    priceCents: number;
-    materialCostCents: number;
-  }>,
+  presets: readonly ServicePreset[],
 ) {
   if (presets.length === 0) return [];
-  return unwrap(
+  const inserted = unwrap(
     await supabase
       .from("services")
       .insert(
@@ -448,10 +536,103 @@ export async function insertServicePresets(
           price_cents: preset.priceCents,
           material_cost_cents: preset.materialCostCents,
           active: true,
+          category: preset.category,
+          buffer_minutes: preset.bufferMinutes,
+          public_slug: preset.id,
+          sort_order: presetSortOrder(preset.id),
         })),
       )
       .select("*"),
-  );
+  ) as Array<{ id: string; name: string }>;
+
+  const variants = presets.flatMap((preset) => {
+    const row = inserted.find((item) => item.name === preset.name);
+    if (!row) return [];
+    return preset.variants.map((variant, index) => ({
+      professional_id: professionalId,
+      service_id: row.id,
+      name: variant.name,
+      price_cents: variant.priceCents,
+      duration_minutes: variant.durationMinutes,
+      sort_order: index,
+      active: true,
+    }));
+  });
+  const addons = presets.flatMap((preset) => {
+    const row = inserted.find((item) => item.name === preset.name);
+    if (!row) return [];
+    return preset.addons.map((addon, index) => ({
+      professional_id: professionalId,
+      service_id: row.id,
+      name: addon.name,
+      price_cents: addon.priceCents,
+      extra_minutes: addon.extraMinutes,
+      sort_order: index,
+      active: true,
+    }));
+  });
+  if (variants.length > 0) {
+    const saved = await supabase.from("service_variants").insert(variants);
+    if (saved.error) throw saved.error;
+  }
+  if (addons.length > 0) {
+    const saved = await supabase.from("service_addons").insert(addons);
+    if (saved.error) throw saved.error;
+  }
+  return inserted;
+}
+
+export async function replaceServiceOptions(
+  supabase: SupabaseClient,
+  input: {
+    professionalId: string;
+    serviceId: string;
+    variants: Array<{ name: string; priceCents: number; durationMinutes: number }>;
+    addons: Array<{ name: string; priceCents: number; extraMinutes: number }>;
+  },
+) {
+  const removedVariants = await supabase.from("service_variants").delete().eq("service_id", input.serviceId);
+  if (removedVariants.error) throw removedVariants.error;
+  const removedAddons = await supabase.from("service_addons").delete().eq("service_id", input.serviceId);
+  if (removedAddons.error) throw removedAddons.error;
+  if (input.variants.length > 0) {
+    const saved = await supabase.from("service_variants").insert(
+      input.variants.map((variant, index) => ({
+        professional_id: input.professionalId,
+        service_id: input.serviceId,
+        name: variant.name,
+        price_cents: variant.priceCents,
+        duration_minutes: variant.durationMinutes,
+        sort_order: index,
+        active: true,
+      })),
+    );
+    if (saved.error) throw saved.error;
+  }
+  if (input.addons.length > 0) {
+    const saved = await supabase.from("service_addons").insert(
+      input.addons.map((addon, index) => ({
+        professional_id: input.professionalId,
+        service_id: input.serviceId,
+        name: addon.name,
+        price_cents: addon.priceCents,
+        extra_minutes: addon.extraMinutes,
+        sort_order: index,
+        active: true,
+      })),
+    );
+    if (saved.error) throw saved.error;
+  }
+}
+
+export async function updateServiceOrder(
+  supabase: SupabaseClient,
+  updates: Array<{ id: string; sortOrder: number }>,
+) {
+  for (const update of updates) {
+    const saved = await supabase.from("services").update({ sort_order: update.sortOrder }).eq("id", update.id);
+    if (saved.error) throw saved.error;
+  }
 }
 
 export async function listPendingIntakes(supabase: SupabaseClient, userId: string) {

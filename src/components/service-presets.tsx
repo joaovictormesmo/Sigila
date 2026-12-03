@@ -48,7 +48,8 @@ export function ServicePresetPicker({
               {preset.name}
               <span className={`font-medium ${selected ? "text-on-primary/80" : "text-ink-soft"}`}>
                 {" "}
-                · {preset.durationMinutes} min · {formatBRL(preset.priceCents)}
+                · {preset.category} · {preset.durationMinutes} min · {formatBRL(preset.priceCents)}
+                {preset.variants.length > 0 ? " · com opções" : ""}
                 {already ? " · já na lista" : ""}
               </span>
             </span>
@@ -108,8 +109,8 @@ export function SuggestedServices({ onChanged }: { onChanged?: () => void }) {
       <div>
         <h2 className="font-sans text-2xl font-bold leading-snug tracking-tight">Serviços sugeridos</h2>
         <p className="mt-1 text-sm leading-6 text-ink-soft">
-          Um toque adiciona. Nome, duração e preço continuam editáveis. O que já existe não duplica. O link de
-          agendamento mostra os ativos.
+          Um toque adiciona, já com categoria, respiro e opções. O que você já cadastrou com o mesmo nome não muda e
+          não duplica.
         </p>
       </div>
       {error ? <p className="text-sm text-danger">{error}</p> : null}

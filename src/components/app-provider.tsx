@@ -7,6 +7,13 @@ import { createClient } from "@/lib/supabase/client";
 import { SUPABASE_SETUP_MESSAGE } from "@/lib/supabase/env";
 import { humanizeError } from "@/lib/errors";
 import type { Profile } from "@/lib/types";
+import {
+  coerceChangeDeadline,
+  coerceHorizon,
+  coerceNotice,
+  DEFAULT_CANCELLATION_POLICY,
+  DEFAULT_CLIENT_NOTES,
+} from "@/lib/booking/policy";
 import { parseWorkHours } from "@/lib/work-hours";
 import { TRIAL_DAYS, type PlanId } from "@/lib/plans/config";
 import { resolveAccess, type AccessSnapshot, type SubscriptionSnapshot } from "@/lib/plans/access";
@@ -68,6 +75,13 @@ function parseProfile(row: Record<string, unknown>): Profile {
     terms_version: row.terms_version ? String(row.terms_version) : null,
     timezone: String(row.timezone ?? "America/Sao_Paulo"),
     work_hours: parseWorkHours(row.work_hours),
+    booking_min_notice_minutes: coerceNotice(row.booking_min_notice_minutes),
+    booking_horizon_days: coerceHorizon(row.booking_horizon_days),
+    booking_change_deadline_hours: coerceChangeDeadline(row.booking_change_deadline_hours),
+    cancellation_policy:
+      typeof row.cancellation_policy === "string" ? row.cancellation_policy : DEFAULT_CANCELLATION_POLICY,
+    booking_important_notes:
+      typeof row.booking_important_notes === "string" ? row.booking_important_notes : DEFAULT_CLIENT_NOTES,
     kdf_salt: row.kdf_salt ? String(row.kdf_salt) : null,
     kdf_iterations: typeof row.kdf_iterations === "number" ? row.kdf_iterations : null,
     public_key_spki: row.public_key_spki ? String(row.public_key_spki) : null,
@@ -239,4 +253,8 @@ export function useApp() {
   const value = useContext(AppContext);
   if (!value) throw new Error("useApp precisa ficar dentro de AppProvider.");
   return value;
+}
+
+export function useOptionalApp() {
+  return useContext(AppContext);
 }

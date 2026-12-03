@@ -2,7 +2,14 @@ import { BookingScreen } from "@/components/screens/booking-screen";
 
 export const metadata = { title: "Agendar" };
 
-export default async function PublicBookingPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PublicBookingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ servico?: string }>;
+}) {
   const { slug } = await params;
-  return <BookingScreen slug={slug} />;
+  const query = await searchParams;
+  return <BookingScreen slug={slug} serviceSlug={query.servico ?? null} />;
 }

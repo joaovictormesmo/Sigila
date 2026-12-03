@@ -1,50 +1,149 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useApp } from "@/components/app-provider";
-import { SuggestedServices } from "@/components/service-presets";
-import { Banner, Button, Card, EmptyState, ExampleBadge, Field, PageHeader, TextInput } from "@/components/ui";
-import { deleteService, listServices, saveService } from "@/lib/data/queries";
+import { useEffect, useMemo, useState } from "react";
+import { useOptionalApp } from "@/components/app-provider";
+import { ServiceQr } from "@/components/booking/service-qr";
+import { useToast } from "@/components/motion/toast";
+import { ServicePresetPicker, SuggestedServices } from "@/components/service-presets";
+import {
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  ExampleBadge,
+  Field,
+  Modal,
+  PageHeader,
+  Select,
+  TextInput,
+} from "@/components/ui";
+import { SERVICE_CATEGORIES } from "@/lib/booking/categories";
+import { BUFFER_CHOICES, coerceBuffer } from "@/lib/booking/policy";
+import { reorderIds, servicePublicUrl } from "@/lib/booking/selection";
+import {
+  deleteService,
+  listServiceAddons,
+  listServiceVariants,
+  listServices,
+  replaceServiceOptions,
+  saveService,
+  updateServiceOrder,
+} from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
 import { formatBRL, parseBRLToCents } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
-import type { ServiceRow } from "@/lib/types";
 import { formatDuration } from "@/lib/time";
+import type { ServiceAddonRow, ServiceRow, ServiceVariantRow } from "@/lib/types";
+import { slugify } from "@/lib/work-hours";
+import { previewStudio } from "@/lib/booking/preview";
 
-const emptyForm = {
+type OptionDraft = { name: string; price: string; duration: string };
+type AddonDraft = { name: string; price: string; extra: string };
+type Draft = {
+  id: string;
+  name: string;
+  category: string;
+  customCategory: string;
+  duration: string;
+  price: string;
+  material: string;
+  buffer: string;
+  active: boolean;
+  slug: string;
+  variants: OptionDraft[];
+  addons: AddonDraft[];
+};
+
+const emptyDraft = (): Draft => ({
   id: "",
   name: "",
+  category: "Outros",
+  customCategory: "",
   duration: "60",
   price: "",
   material: "",
+  buffer: "0",
   active: true,
-};
+  slug: "",
+  variants: [],
+  addons: [],
+});
 
-export function ServicesScreen() {
-  const { userId } = useApp();
-  const [rows, setRows] = useState<ServiceRow[]>([]);
-  const [form, setForm] = useState(emptyForm);
+function centsToField(cents: number): string {
+  return (cents / 100).toFixed(2).replace(".", ",");
+}
+
+function normalizeService(row: ServiceRow): ServiceRow {
+  return {
+    ...row,
+    category: row.category || "Outros",
+    sort_order: row.sort_order ?? 0,
+    buffer_minutes: row.buffer_minutes ?? 0,
+    public_slug: row.public_slug ?? null,
+  };
+}
+
+export function ServicesScreen({ preview = false }: { preview?: boolean }) {
+  const app = useOptionalApp();
+  const userId = preview ? "preview" : (app?.userId ?? null);
+  const profile = preview ? { slug: "estudio-ana" } : app?.profile;
+  const toast = useToast();
+  const seed = preview ? previewCatalog() : { rows: [] as ServiceRow[], variants: [] as ServiceVariantRow[], addons: [] as ServiceAddonRow[] };
+  const [rows, setRows] = useState<ServiceRow[]>(seed.rows);
+  const [variants, setVariants] = useState<ServiceVariantRow[]>(seed.variants);
+  const [addons, setAddons] = useState<ServiceAddonRow[]>(seed.addons);
+  const [filter, setFilter] = useState("Todas");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [origin, setOrigin] = useState("");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   async function reload() {
     if (!userId) return;
     const supabase = createClient();
     if (!supabase) return;
-    setRows((await listServices(supabase, userId)) as ServiceRow[]);
+    const [services, nextVariants, nextAddons] = await Promise.all([
+      listServices(supabase, userId),
+      listServiceVariants(supabase, userId),
+      listServiceAddons(supabase, userId),
+    ]);
+    setRows((services as ServiceRow[]).map(normalizeService));
+    setVariants(nextVariants as ServiceVariantRow[]);
+    setAddons(nextAddons as ServiceAddonRow[]);
   }
 
   useEffect(() => {
+    if (preview) return;
     void reload().catch((caught) => setError(humanizeError(caught)));
-    // reload fecha sobre userId
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, preview]);
+
+  const categories = useMemo(() => {
+    const present = new Set(rows.map((row) => row.category || "Outros"));
+    const known = SERVICE_CATEGORIES.filter((category) => present.has(category));
+    const extra = [...present].filter((category) => !SERVICE_CATEGORIES.includes(category as (typeof SERVICE_CATEGORIES)[number]));
+    extra.sort((a, b) => a.localeCompare(b, "pt-BR"));
+    return ["Todas", ...known, ...extra];
+  }, [rows]);
+
+  const visible = rows.filter((row) => filter === "Todas" || row.category === filter);
+  const groups = groupRows(visible);
 
   return (
     <div>
       <PageHeader
         title="Serviços"
-        lede="Nome, duração, preço e o custo de material de cada procedimento. O preço fica gravado no atendimento, então mudar depois não reescreve o passado."
+        lede="Categoria, preço, duração e, se quiser, opções e extras no mesmo serviço. O respiro bloqueia a sua agenda e a cliente não vê esse tempo."
+        action={
+          <Button type="button" onClick={() => setDraft(emptyDraft())}>
+            Novo serviço
+          </Button>
+        }
       />
       {error ? (
         <div className="mb-4">
@@ -52,150 +151,624 @@ export function ServicesScreen() {
         </div>
       ) : null}
       <Card className="mb-4">
-        <SuggestedServices onChanged={() => void reload().catch((caught) => setError(humanizeError(caught)))} />
+        {preview ? (
+          <div className="grid gap-3">
+            <div>
+              <h2 className="font-sans text-2xl font-bold leading-snug tracking-tight">Serviços sugeridos</h2>
+              <p className="mt-1 text-sm leading-6 text-ink-soft">
+                Um toque adiciona, já com categoria, respiro e opções. O que você já cadastrou com o mesmo nome não
+                muda e não duplica.
+              </p>
+            </div>
+            <ServicePresetPicker
+              existingNames={rows.map((row) => row.name)}
+              onToggle={() => toast("Na prévia as sugestões já estão na lista.")}
+            />
+          </div>
+        ) : (
+          <SuggestedServices onChanged={() => void reload().catch((caught) => setError(humanizeError(caught)))} />
+        )}
       </Card>
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-        <div className="grid gap-3">
-          {rows.length === 0 ? (
-            <EmptyState
-              title="Nenhum serviço ainda"
-              action={<a href="#novo-servico" className="inline-flex min-h-11 items-center text-accent underline">Cadastrar serviço</a>}
+      {rows.length > 0 ? (
+        <div className="mb-4 flex snap-x gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filtrar categoria">
+          {categories.map((category) => (
+            <button
+              key={category}
+              type="button"
+              role="tab"
+              aria-selected={filter === category}
+              onClick={() => setFilter(category)}
+              className={`inline-flex min-h-11 shrink-0 snap-start items-center rounded-full border px-4 text-sm font-semibold ${
+                filter === category ? "border-transparent bg-primary text-on-primary" : "border-line bg-card"
+              }`}
             >
-              Cadastre o que você faz. O link público só mostra os ativos.
-            </EmptyState>
-          ) : (
-            rows.map((row) => (
-              <Card key={row.id}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-medium">{row.name}</h2>
-                      {row.is_example ? <ExampleBadge /> : null}
-                      {!row.active ? <span className="text-xs text-ink-soft">Arquivado</span> : null}
-                    </div>
-                    <p className="text-sm text-ink-soft">
-                      {formatDuration(row.duration_minutes)} · {formatBRL(row.price_cents)} · material{" "}
-                      {formatBRL(row.material_cost_cents)}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="secondary"
-                      onClick={() =>
-                        setForm({
-                          id: row.id,
-                          name: row.name,
-                          duration: String(row.duration_minutes),
-                          price: (row.price_cents / 100).toFixed(2).replace(".", ","),
-                          material: (row.material_cost_cents / 100).toFixed(2).replace(".", ","),
-                          active: row.active,
-                        })
-                      }
-                    >
-                      Editar
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={async () => {
-                        if (!confirm("Apagar este serviço? Atendimentos antigos continuam, sem o nome.")) return;
-                        const supabase = createClient();
-                        if (!supabase) return;
-                        try {
-                          await deleteService(supabase, row.id);
-                          await reload();
-                        } catch (caught) {
-                          setError(humanizeError(caught));
-                        }
-                      }}
-                    >
-                      Apagar
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))
-          )}
+              {category}
+            </button>
+          ))}
         </div>
-        <Card className="scroll-mt-6">
-          <h2 id="novo-servico" className="scroll-mt-6 font-sans text-2xl font-bold leading-snug tracking-tight">
-            {form.id ? "Editar serviço" : "Novo serviço"}
-          </h2>
-          <form
-            className="mt-4 grid gap-3"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (!userId) return;
-              const price = parseBRLToCents(form.price);
-              const material = parseBRLToCents(form.material || "0");
-              const duration = Number(form.duration);
-              if (price === null || material === null || !Number.isFinite(duration)) {
-                setError("Preço, material e duração precisam ser números.");
-                return;
+      ) : null}
+      {rows.length === 0 ? (
+        <EmptyState title="Nenhum serviço ainda" action={null}>
+          Cadastre o que você faz ou toque numa sugestão. O link público só mostra os ativos.
+        </EmptyState>
+      ) : (
+        <div className="grid gap-8">
+          {groups.map((group) => (
+            <section key={group.category}>
+              <h2 className="text-xs font-medium uppercase tracking-[0.16em] text-clay-deep">{group.category}</h2>
+              <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                {group.items.map((row) => {
+                  const options = variants.filter((item) => item.service_id === row.id);
+                  const extras = addons.filter((item) => item.service_id === row.id);
+                  const link =
+                    origin && profile?.slug && row.public_slug
+                      ? servicePublicUrl(origin, profile.slug, row.public_slug)
+                      : "";
+                  return (
+                    <Card key={row.id}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-medium">{row.name}</h3>
+                            {row.is_example ? <ExampleBadge /> : null}
+                            {!row.active ? <span className="text-xs text-ink-soft">Arquivado</span> : null}
+                          </div>
+                          <p className="mt-1 text-sm text-ink-soft">
+                            {formatDuration(row.duration_minutes)} · {formatBRL(row.price_cents)} · material{" "}
+                            {formatBRL(row.material_cost_cents)}
+                          </p>
+                          {row.buffer_minutes > 0 ? (
+                            <p className="mt-1 text-xs text-text-faint">
+                              Respiro de {row.buffer_minutes} min na sua agenda. A cliente não vê.
+                            </p>
+                          ) : null}
+                          {options.length > 0 ? (
+                            <p className="mt-2 text-sm text-ink-soft">
+                              Opções: {options.map((item) => item.name).join(" · ")}
+                            </p>
+                          ) : null}
+                          {extras.length > 0 ? (
+                            <p className="mt-1 text-sm text-ink-soft">
+                              Extras: {extras.map((item) => `${item.name} +${item.extra_minutes} min`).join(" · ")}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <Button type="button" variant="secondary" onClick={() => setDraft(draftFrom(row, options, extras))}>
+                          Editar
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={!link}
+                          onClick={() => {
+                            if (!link) return;
+                            void navigator.clipboard.writeText(link).then(
+                              () => toast("Link do serviço copiado."),
+                              () => setError("Não foi possível copiar o link."),
+                            );
+                          }}
+                        >
+                          Copiar link do serviço
+                        </Button>
+                        <Button type="button" variant="ghost" disabled={!link} onClick={() => link && setQrUrl(link)}>
+                          QR
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={() => void move(group.items, row.id, -1)}>
+                          Subir
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={() => void move(group.items, row.id, 1)}>
+                          Descer
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={async () => {
+                            if (!confirm("Apagar este serviço? Atendimentos antigos continuam, sem o nome.")) return;
+                            if (preview) {
+                              setRows((current) => current.filter((item) => item.id !== row.id));
+                              setVariants((current) => current.filter((item) => item.service_id !== row.id));
+                              setAddons((current) => current.filter((item) => item.service_id !== row.id));
+                              return;
+                            }
+                            const supabase = createClient();
+                            if (!supabase) return;
+                            try {
+                              await deleteService(supabase, row.id);
+                              await reload();
+                            } catch (caught) {
+                              setError(humanizeError(caught));
+                            }
+                          }}
+                        >
+                          Apagar
+                        </Button>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+      <ServiceEditor
+        draft={draft}
+        busy={busy}
+        onClose={() => setDraft(null)}
+        onChange={setDraft}
+        onSubmit={() => void save()}
+      />
+      <Modal open={Boolean(qrUrl)} title="Link do serviço" onClose={() => setQrUrl(null)}>
+        {qrUrl ? (
+          <div>
+            <ServiceQr url={qrUrl} />
+            <p className="mt-4 text-sm leading-6 break-all text-ink-soft">{qrUrl}</p>
+            <Button
+              type="button"
+              className="mt-4"
+              onClick={() =>
+                void navigator.clipboard.writeText(qrUrl).then(() => toast("Link do serviço copiado."))
               }
-              setBusy(true);
-              setError(null);
-              try {
-                const supabase = createClient();
-                if (!supabase) return;
-                await saveService(supabase, {
-                  id: form.id || undefined,
-                  professionalId: userId,
-                  name: form.name.trim(),
-                  durationMinutes: duration,
-                  priceCents: price,
-                  materialCostCents: material,
-                  active: form.active,
-                });
-                setForm(emptyForm);
-                await reload();
-              } catch (caught) {
-                setError(humanizeError(caught));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            <Field label="Nome">
-              <TextInput required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+            >
+              Copiar link do serviço
+            </Button>
+          </div>
+        ) : null}
+      </Modal>
+    </div>
+  );
+
+  async function move(items: ServiceRow[], id: string, direction: -1 | 1) {
+    const next = reorderIds(
+      items.map((item) => item.id),
+      id,
+      direction,
+    );
+    if (!next) return;
+    if (preview) {
+      setRows((current) =>
+        current.map((row) => {
+          const update = next.find((item) => item.id === row.id);
+          return update ? { ...row, sort_order: update.sortOrder } : row;
+        }),
+      );
+      return;
+    }
+    const supabase = createClient();
+    if (!supabase) return;
+    try {
+      await updateServiceOrder(supabase, next);
+      await reload();
+    } catch (caught) {
+      setError(humanizeError(caught));
+    }
+  }
+
+  async function save() {
+    if (!draft || !userId) return;
+    const price = parseBRLToCents(draft.price);
+    const material = parseBRLToCents(draft.material || "0");
+    const duration = Number(draft.duration);
+    const category = (draft.category === "outra" ? draft.customCategory : draft.category).trim();
+    if (price === null || material === null || !Number.isFinite(duration)) {
+      setError("Preço, material e duração precisam ser números.");
+      return;
+    }
+    if (!category || category.length > 40) {
+      setError("Escolha uma categoria de até 40 letras.");
+      return;
+    }
+    const buffer = coerceBuffer(Number(draft.buffer));
+    if (buffer !== Number(draft.buffer)) {
+      setError("Escolha um tempo de respiro da lista.");
+      return;
+    }
+    const parsedVariants: Array<{ name: string; priceCents: number; durationMinutes: number }> = [];
+    for (const variant of draft.variants) {
+      const variantPrice = parseBRLToCents(variant.price);
+      const variantDuration = Number(variant.duration);
+      if (!variant.name.trim() || variantPrice === null || !Number.isFinite(variantDuration)) {
+        setError("Cada opção precisa de nome, preço e duração.");
+        return;
+      }
+      parsedVariants.push({
+        name: variant.name.trim(),
+        priceCents: variantPrice,
+        durationMinutes: variantDuration,
+      });
+    }
+    const parsedAddons: Array<{ name: string; priceCents: number; extraMinutes: number }> = [];
+    for (const addon of draft.addons) {
+      const addonPrice = parseBRLToCents(addon.price);
+      const extra = Number(addon.extra);
+      if (!addon.name.trim() || addonPrice === null || !Number.isFinite(extra)) {
+        setError("Cada extra precisa de nome, preço e minutos.");
+        return;
+      }
+      parsedAddons.push({ name: addon.name.trim(), priceCents: addonPrice, extraMinutes: extra });
+    }
+    const slug = slugify(draft.slug || draft.name);
+    setBusy(true);
+    setError(null);
+    try {
+      if (preview) {
+        const id = draft.id || `preview-${draft.name}`;
+        setRows((current) => {
+          const nextRow: ServiceRow = {
+            id,
+            name: draft.name.trim(),
+            duration_minutes: duration,
+            price_cents: price,
+            material_cost_cents: material,
+            active: draft.active,
+            is_example: false,
+            category,
+            sort_order: draft.id ? (current.find((row) => row.id === draft.id)?.sort_order ?? 0) : nextSort(current),
+            buffer_minutes: buffer,
+            public_slug: slug || null,
+          };
+          return draft.id ? current.map((row) => (row.id === draft.id ? nextRow : row)) : [...current, nextRow];
+        });
+        setVariants((current) => [
+          ...current.filter((item) => item.service_id !== id),
+          ...parsedVariants.map((variant, index) => ({
+            id: `${id}-v-${index}`,
+            service_id: id,
+            name: variant.name,
+            price_cents: variant.priceCents,
+            duration_minutes: variant.durationMinutes,
+            sort_order: index,
+            active: true,
+          })),
+        ]);
+        setAddons((current) => [
+          ...current.filter((item) => item.service_id !== id),
+          ...parsedAddons.map((addon, index) => ({
+            id: `${id}-a-${index}`,
+            service_id: id,
+            name: addon.name,
+            price_cents: addon.priceCents,
+            extra_minutes: addon.extraMinutes,
+            sort_order: index,
+            active: true,
+          })),
+        ]);
+        setDraft(null);
+        toast("Prévia salva nesta tela. Nada foi para o banco.");
+        return;
+      }
+      const supabase = createClient();
+      if (!supabase) return;
+      const saved = await saveService(supabase, {
+        id: draft.id || undefined,
+        professionalId: userId,
+        name: draft.name.trim(),
+        durationMinutes: duration,
+        priceCents: price,
+        materialCostCents: material,
+        active: draft.active,
+        category,
+        bufferMinutes: buffer,
+        publicSlug: slug || null,
+        sortOrder: draft.id ? rows.find((row) => row.id === draft.id)?.sort_order ?? 0 : nextSort(rows),
+      });
+      await replaceServiceOptions(supabase, {
+        professionalId: userId,
+        serviceId: saved.id as string,
+        variants: parsedVariants,
+        addons: parsedAddons,
+      });
+      setDraft(null);
+      await reload();
+      toast("Serviço salvo.");
+    } catch (caught) {
+      setError(humanizeError(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+}
+
+function groupRows(rows: ServiceRow[]): Array<{ category: string; items: ServiceRow[] }> {
+  const order = [...SERVICE_CATEGORIES];
+  const ranked = [...rows].sort((a, b) => {
+    const ai = order.indexOf(a.category as (typeof SERVICE_CATEGORIES)[number]);
+    const bi = order.indexOf(b.category as (typeof SERVICE_CATEGORIES)[number]);
+    const ar = ai === -1 ? order.length : ai;
+    const br = bi === -1 ? order.length : bi;
+    if (ar !== br) return ar - br;
+    if (ar === order.length && a.category !== b.category) return a.category.localeCompare(b.category, "pt-BR");
+    if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
+    return a.name.localeCompare(b.name, "pt-BR");
+  });
+  const groups: Array<{ category: string; items: ServiceRow[] }> = [];
+  for (const row of ranked) {
+    const last = groups[groups.length - 1];
+    if (!last || last.category !== row.category) groups.push({ category: row.category, items: [row] });
+    else last.items.push(row);
+  }
+  return groups;
+}
+
+function nextSort(rows: ServiceRow[]): number {
+  return rows.reduce((max, row) => Math.max(max, row.sort_order), 0) + 10;
+}
+
+function previewCatalog(): { rows: ServiceRow[]; variants: ServiceVariantRow[]; addons: ServiceAddonRow[] } {
+  const studio = previewStudio();
+  return {
+    rows: studio.services.map((service) => ({
+      id: service.id,
+      name: service.name,
+      duration_minutes: service.durationMinutes,
+      price_cents: service.priceCents,
+      material_cost_cents: 0,
+      active: true,
+      is_example: false,
+      category: service.category,
+      sort_order: service.sortOrder,
+      buffer_minutes: service.bufferMinutes,
+      public_slug: service.publicSlug,
+    })),
+    variants: studio.services.flatMap((service) =>
+      service.variants.map((variant) => ({
+        id: variant.id,
+        service_id: service.id,
+        name: variant.name,
+        price_cents: variant.priceCents,
+        duration_minutes: variant.durationMinutes,
+        sort_order: variant.sortOrder,
+        active: true,
+      })),
+    ),
+    addons: studio.services.flatMap((service) =>
+      service.addons.map((addon) => ({
+        id: addon.id,
+        service_id: service.id,
+        name: addon.name,
+        price_cents: addon.priceCents,
+        extra_minutes: addon.extraMinutes,
+        sort_order: addon.sortOrder,
+        active: true,
+      })),
+    ),
+  };
+}
+
+function draftFrom(row: ServiceRow, variants: ServiceVariantRow[], addons: ServiceAddonRow[]): Draft {
+  const known = SERVICE_CATEGORIES.includes(row.category as (typeof SERVICE_CATEGORIES)[number]);
+  return {
+    id: row.id,
+    name: row.name,
+    category: known ? row.category : "outra",
+    customCategory: known ? "" : row.category,
+    duration: String(row.duration_minutes),
+    price: centsToField(row.price_cents),
+    material: centsToField(row.material_cost_cents),
+    buffer: String(row.buffer_minutes ?? 0),
+    active: row.active,
+    slug: row.public_slug ?? "",
+    variants: variants.map((item) => ({
+      name: item.name,
+      price: centsToField(item.price_cents),
+      duration: String(item.duration_minutes),
+    })),
+    addons: addons.map((item) => ({
+      name: item.name,
+      price: centsToField(item.price_cents),
+      extra: String(item.extra_minutes),
+    })),
+  };
+}
+
+function ServiceEditor({
+  draft,
+  busy,
+  onClose,
+  onChange,
+  onSubmit,
+}: {
+  draft: Draft | null;
+  busy: boolean;
+  onClose: () => void;
+  onChange: (draft: Draft) => void;
+  onSubmit: () => void;
+}) {
+  return (
+    <Modal open={Boolean(draft)} title={draft?.id ? "Editar serviço" : "Novo serviço"} onClose={onClose}>
+      {draft ? (
+        <form
+          className="grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          <Field label="Nome">
+            <TextInput required value={draft.name} onChange={(event) => onChange({ ...draft, name: event.target.value })} />
+          </Field>
+          <Field label="Categoria">
+            <Select value={draft.category} onChange={(event) => onChange({ ...draft, category: event.target.value })}>
+              {SERVICE_CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+              <option value="outra">Outra</option>
+            </Select>
+          </Field>
+          {draft.category === "outra" ? (
+            <Field label="Nome da categoria">
+              <TextInput
+                required
+                value={draft.customCategory}
+                onChange={(event) => onChange({ ...draft, customCategory: event.target.value })}
+              />
             </Field>
-            <Field label="Duração (minutos)">
+          ) : null}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Duração (min)">
               <TextInput
                 required
                 inputMode="numeric"
-                value={form.duration}
-                onChange={(event) => setForm({ ...form, duration: event.target.value })}
+                value={draft.duration}
+                onChange={(event) => onChange({ ...draft, duration: event.target.value })}
               />
             </Field>
+            <Field label="Respiro na agenda" hint="A cliente não vê esses minutos.">
+              <Select value={draft.buffer} onChange={(event) => onChange({ ...draft, buffer: event.target.value })}>
+                {BUFFER_CHOICES.map((minutes) => (
+                  <option key={minutes} value={minutes}>
+                    {minutes === 0 ? "Sem respiro" : `${minutes} min`}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
             <Field label="Preço">
               <TextInput
                 required
                 inputMode="decimal"
                 placeholder="80,00"
-                value={form.price}
-                onChange={(event) => setForm({ ...form, price: event.target.value })}
+                value={draft.price}
+                onChange={(event) => onChange({ ...draft, price: event.target.value })}
               />
             </Field>
             <Field label="Custo de material">
               <TextInput
                 inputMode="decimal"
                 placeholder="8,00"
-                value={form.material}
-                onChange={(event) => setForm({ ...form, material: event.target.value })}
+                value={draft.material}
+                onChange={(event) => onChange({ ...draft, material: event.target.value })}
               />
             </Field>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.active}
-                onChange={(event) => setForm({ ...form, active: event.target.checked })}
-              />
-              Ativo no link público
-            </label>
+          </div>
+          <Field label="Link do serviço" hint="Vai no fim do endereço, para mandar no Instagram ou no WhatsApp.">
+            <TextInput
+              value={draft.slug}
+              placeholder={slugify(draft.name)}
+              onChange={(event) => onChange({ ...draft, slug: slugify(event.target.value) })}
+            />
+          </Field>
+          <OptionList
+            title="Opções"
+            hint="Ex.: Simples ou Com henna. Cada uma tem preço e duração."
+            empty="Sem opções. O preço de cima vale para o serviço."
+            addLabel="Adicionar opção"
+            rows={draft.variants}
+            onAdd={() => onChange({ ...draft, variants: [...draft.variants, { name: "", price: "", duration: draft.duration }] })}
+            onChange={(variants) => onChange({ ...draft, variants })}
+            thirdLabel="Min"
+            thirdKey="duration"
+          />
+          <OptionList
+            title="Extras"
+            hint="A cliente soma na reserva. Ex.: Henna +15 min."
+            empty="Sem extras."
+            addLabel="Adicionar extra"
+            rows={draft.addons}
+            onAdd={() => onChange({ ...draft, addons: [...draft.addons, { name: "", price: "", extra: "15" }] })}
+            onChange={(addons) => onChange({ ...draft, addons })}
+            thirdLabel="Min a mais"
+            thirdKey="extra"
+          />
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={draft.active}
+              onChange={(event) => onChange({ ...draft, active: event.target.checked })}
+            />
+            Ativo no link público
+          </label>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Fechar
+            </Button>
             <Button type="submit" disabled={busy}>
               {busy ? "Salvando…" : "Salvar"}
             </Button>
-          </form>
-        </Card>
+          </div>
+        </form>
+      ) : null}
+    </Modal>
+  );
+}
+
+function OptionList<T extends { name: string; price: string }>({
+  title,
+  hint,
+  empty,
+  addLabel,
+  rows,
+  onAdd,
+  onChange,
+  thirdLabel,
+  thirdKey,
+}: {
+  title: string;
+  hint: string;
+  empty: string;
+  addLabel: string;
+  rows: T[];
+  onAdd: () => void;
+  onChange: (rows: T[]) => void;
+  thirdLabel: string;
+  thirdKey: "duration" | "extra";
+}) {
+  return (
+    <div className="rounded-2xl border border-line p-3">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-medium">{title}</h3>
+        <Button type="button" variant="secondary" onClick={onAdd}>
+          {addLabel}
+        </Button>
+      </div>
+      <p className="mt-1 text-xs leading-5 text-ink-soft">{hint}</p>
+      {rows.length === 0 ? <p className="mt-3 text-sm text-ink-soft">{empty}</p> : null}
+      <div className="mt-3 grid gap-3">
+        {rows.map((row, index) => (
+          <div key={index} className="grid grid-cols-[1fr_5.5rem_4.5rem_auto] items-end gap-2">
+            <Field label={index === 0 ? "Nome" : ""}>
+              <TextInput
+                value={row.name}
+                aria-label={`${title} ${index + 1}`}
+                onChange={(event) => onChange(rows.map((item, itemIndex) => (itemIndex === index ? { ...item, name: event.target.value } : item)))}
+              />
+            </Field>
+            <Field label={index === 0 ? "Preço" : ""}>
+              <TextInput
+                inputMode="decimal"
+                value={row.price}
+                aria-label={`Preço ${index + 1}`}
+                onChange={(event) => onChange(rows.map((item, itemIndex) => (itemIndex === index ? { ...item, price: event.target.value } : item)))}
+              />
+            </Field>
+            <Field label={index === 0 ? thirdLabel : ""}>
+              <TextInput
+                inputMode="numeric"
+                value={String(row[thirdKey as keyof T] ?? "")}
+                aria-label={`${thirdLabel} ${index + 1}`}
+                onChange={(event) =>
+                  onChange(
+                    rows.map((item, itemIndex) =>
+                      itemIndex === index ? { ...item, [thirdKey]: event.target.value } : item,
+                    ),
+                  )
+                }
+              />
+            </Field>
+            <button
+              type="button"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-accent"
+              onClick={() => onChange(rows.filter((_, itemIndex) => itemIndex !== index))}
+            >
+              Tirar
+            </button>
+          </div>
+        ))}
       </div>
     </div>
   );
