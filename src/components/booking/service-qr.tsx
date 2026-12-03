@@ -13,7 +13,7 @@ export function ServiceQr({ url }: { url: string }) {
           type: "svg",
           margin: 1,
           width: 220,
-          color: { dark: "#151412", light: "#F1ECE6" },
+          color: { dark: "#2A221C", light: "#F6F1EA" },
         })
         .then((markup) => {
           if (!cancelled) setSvg(markup.replace(/<\?xml[^>]*>/, ""));
@@ -24,10 +24,10 @@ export function ServiceQr({ url }: { url: string }) {
     };
   }, [url]);
 
-  if (!svg) return <div className="mx-auto h-56 w-56 rounded-2xl bg-linen" aria-hidden="true" />;
+  if (!svg) return <div className="mx-auto h-56 w-56 rounded-2xl bg-surface shadow-sm" aria-hidden="true" />;
   return (
     <div
-      className="mx-auto w-fit rounded-2xl bg-linen p-3 [&_svg]:h-auto [&_svg]:w-56"
+      className="mx-auto w-fit rounded-2xl bg-surface p-3 shadow-sm [&_svg]:h-auto [&_svg]:w-56"
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );

@@ -7,7 +7,7 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 }
 
 const control =
-  "min-h-11 w-full rounded-xl border border-line bg-surface-secondary px-3 py-2 text-base text-ink outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-text-faint aria-[invalid=true]:border-danger";
+  "min-h-11 w-full rounded-lg border border-line bg-well px-3 py-2 text-base text-ink outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-text-faint disabled:cursor-not-allowed aria-[invalid=true]:border-danger";
 
 export function Field({
   label,
@@ -45,16 +45,18 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", className, ...props }: ButtonProps) {
   const styles = {
-    primary: "border border-transparent bg-primary text-on-primary hover:bg-primary-hover",
-    secondary: "border-[1.5px] border-stone bg-transparent text-text-primary hover:bg-fill",
-    danger: "border border-danger bg-card text-danger hover:bg-danger-soft",
-    ghost: "border border-transparent text-accent hover:bg-fill",
+    primary: "border border-[#8E4D2C] bg-primary text-white hover:bg-primary-hover",
+    secondary:
+      "border border-[rgba(125,96,74,0.28)] bg-surface text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_4px_8px_rgba(42,34,28,0.08)] hover:bg-[#F8F4EE]",
+    danger:
+      "border border-[#8E3A30] bg-[#B54A3A] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_8px_rgba(42,34,28,0.12)] hover:bg-[#9A3E32]",
+    ghost: "border border-transparent bg-transparent text-accent hover:bg-fill",
   }[variant];
   return (
     <button
       {...props}
       className={cx(
-        "press inline-flex min-h-11 items-center justify-center rounded-[40px] px-4 py-2 text-base font-semibold transition-[transform,background-color,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:transform-none",
+        "press inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-base font-semibold transition-[transform,background-color,box-shadow,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:transform-none disabled:shadow-none",
         styles,
         className,
       )}
@@ -109,11 +111,20 @@ export function Banner({
   children: React.ReactNode;
 }) {
   const styles = {
-    info: "border-success/30 bg-success-soft text-success",
-    warn: "border-warning/30 bg-warning-soft text-warning",
-    danger: "border-danger/30 bg-danger-soft text-danger",
+    info: "border-[#B86F47] bg-accent-soft text-accent-ink",
+    warn: "border-warning bg-warning-soft text-warning",
+    danger: "border-[#B54A3A] bg-danger-soft text-danger",
   }[tone];
-  return <div className={cx("rounded-2xl border px-4 py-3 text-sm leading-6", styles)}>{children}</div>;
+  return (
+    <div
+      className={cx(
+        "rounded-2xl border-2 px-4 py-3 text-sm leading-6 shadow-[inset_2px_2px_5px_rgba(42,34,28,0.08),inset_-1px_-1px_2px_rgba(255,255,255,0.7)]",
+        styles,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function EmptyState({
@@ -126,7 +137,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border bg-surface/70 px-4 py-8 text-center">
+    <div className="rounded-2xl border border-border bg-surface px-4 py-10 text-center shadow-sm">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/svg/icon-symbol.svg" alt="" width={40} height={40} className="mx-auto mb-3" />
       <p className="font-sans text-xl font-semibold tracking-tight">{title}</p>
@@ -168,14 +179,14 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-end bg-tinta/75 px-0 pt-[env(safe-area-inset-top)] sm:place-items-center sm:p-4"
+      className="fixed inset-0 z-50 grid place-items-end bg-tinta/55 px-0 pt-[env(safe-area-inset-top)] sm:place-items-center sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className="max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] w-full max-w-lg overflow-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg sm:rounded-3xl"
+        className="max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] w-full max-w-lg overflow-auto rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -198,7 +209,7 @@ export function Modal({
 
 export function ExampleBadge() {
   return (
-    <span className="rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-warn">
+    <span className="rounded-full border border-warning/30 bg-warn-bg px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-warn shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
       Exemplo
     </span>
   );

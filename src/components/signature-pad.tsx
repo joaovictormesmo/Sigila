@@ -27,7 +27,7 @@ export function SignaturePad({
     context.lineWidth = 2.25;
     context.lineCap = "round";
     context.lineJoin = "round";
-    context.strokeStyle = getComputedStyle(canvas).color || "#f1ece6";
+    context.strokeStyle = getComputedStyle(canvas).color || "#2A221C";
     for (const stroke of strokes.current) {
       if (stroke.length === 0) continue;
       context.beginPath();

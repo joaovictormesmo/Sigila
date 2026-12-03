@@ -7,7 +7,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -32 256 288" width="256" height="256"
      role="img" aria-label="Cadeado Sigila fechando" class="sigila-lock" overflow="visible">
   <style>
-    .sigila-lock { --lock-fill: #8FAF9A; }
+    .sigila-lock { --lock-fill: #B86F47; }
     .sigila-lock .body { fill: var(--lock-fill); }
     .sigila-lock .shackle { fill: none; stroke: var(--lock-fill); }
     .sigila-lock .shackle-group {

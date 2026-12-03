@@ -161,16 +161,42 @@ export function PublicBookingFlow({
         {professionLabel(studio.profession)}
       </p>
       <h1 className="font-sans text-4xl font-bold tracking-tight">{studio.businessName}</h1>
-      <ol className="mt-6 grid grid-cols-3 gap-2" aria-label="Passos da reserva">
+      <ol className="relative mt-6 grid grid-cols-3" aria-label="Passos da reserva">
+        <span className="absolute top-4 right-[16%] left-[16%] h-0.5 rounded-full bg-line" aria-hidden="true" />
+        <span
+          className="absolute top-4 left-[16%] h-0.5 rounded-full bg-primary"
+          style={{ width: step === 1 ? "0%" : step === 2 ? "34%" : "68%" }}
+          aria-hidden="true"
+        />
         {STEPS.map((label, index) => {
           const number = (index + 1) as 1 | 2 | 3;
+          const done = step > number;
           const current = step === number;
           return (
-            <li key={label}>
-              <div className={`h-1 rounded-full ${step >= number ? "bg-primary" : "bg-line"}`} />
-              <p className={`mt-2 text-xs ${current ? "font-semibold" : "text-ink-soft"}`}>
-                {number}. {label}
-              </p>
+            <li key={label} className="relative flex flex-col items-center gap-2 text-center">
+              <span
+                className={
+                  done
+                    ? "grid h-8 w-8 place-items-center rounded-full bg-primary text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_4px_rgba(42,34,28,0.12)]"
+                    : current
+                      ? "grid h-8 w-8 place-items-center rounded-full border-2 border-primary bg-surface text-sm font-bold text-accent shadow-sm"
+                      : "grid h-8 w-8 place-items-center rounded-full bg-well text-sm font-semibold text-text-faint shadow-[inset_2px_2px_4px_rgba(42,34,28,0.12),inset_-1px_-1px_2px_rgba(255,255,255,0.7)]"
+                }
+                aria-hidden="true"
+              >
+                {done ? "✓" : number}
+              </span>
+              <span className="sr-only">
+                {label}
+                {done ? ", concluído" : current ? ", atual" : ", pendente"}
+              </span>
+              <span
+                className={`text-xs ${
+                  current ? "rounded-full bg-surface px-2 py-1 font-semibold text-ink shadow-sm" : "text-text-secondary"
+                }`}
+              >
+                {label}
+              </span>
             </li>
           );
         })}
