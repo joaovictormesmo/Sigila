@@ -4,10 +4,9 @@
   sigila — sistema tátil neo-skeuomórfico.
   Linho quente #EAE3D9, superfície creme #F6F1EA, cobre #B86F47.
   Texto espresso #2A221C. Links e foco usam cobre profundo #8E4D2C
-  (cerca de 5:1 sobre o linho). Botão primário: vidro líquido de cobre,
-  translúcido e em pílula, com texto branco. O miolo do botão fica perto
-  de #98512D (cerca de 5,8:1 sobre branco). O brilho especular fica só
-  na borda de cima, fora da faixa do texto.
+  (cerca de 5:1 sobre o linho). Botão primário: cobre chapado #A85F3B
+  com texto branco (cerca de 4,8:1) e sombra dupla suave (Shadow UI).
+  Cartões e botões secundários sobem do linho só pela sombra, sem borda.
   Muted #6E6256 fica em cerca de 4,7:1; o #8C7E72 do kit fica abaixo de AA
   neste fundo, então o texto miúdo usa o tom mais fundo da mesma família.
 */
@@ -92,9 +91,9 @@
   --radius-2xl: 16px;
   --radius-3xl: 24px;
 
-  --shadow-sm: 0 4px 8px rgba(42, 34, 28, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.78);
-  --shadow-md: 0 8px 16px rgba(42, 34, 28, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --shadow-lg: 0 16px 24px rgba(42, 34, 28, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-sm: -4px -4px 10px rgba(255, 255, 255, 0.85), 5px 5px 12px rgba(42, 34, 28, 0.12);
+  --shadow-md: -6px -6px 16px rgba(255, 255, 255, 0.85), 8px 8px 18px rgba(42, 34, 28, 0.14);
+  --shadow-lg: -8px -8px 20px rgba(255, 255, 255, 0.85), 10px 10px 24px rgba(42, 34, 28, 0.14);
 }
 
 @theme inline {
@@ -122,10 +121,13 @@
   --copper-hot: #c87e54;
   --copper-glow: rgba(184, 111, 71, 0.28);
   --ink: #2a221c;
-  --inset: inset 2px 2px 5px rgba(42, 34, 28, 0.12), inset -1px -1px 3px rgba(255, 255, 255, 0.7);
-  --raise-1: 0 4px 8px rgba(42, 34, 28, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.78);
-  --raise-2: 0 8px 16px rgba(42, 34, 28, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --raise-3: 0 16px 24px rgba(42, 34, 28, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-button: -5px -5px 12px rgba(255, 255, 255, 0.85), 6px 6px 14px rgba(42, 34, 28, 0.14);
+  --shadow-card: -8px -8px 20px rgba(255, 255, 255, 0.85), 10px 10px 24px rgba(42, 34, 28, 0.14);
+  --shadow-inset: inset 6px 6px 14px rgba(42, 34, 28, 0.14), inset -6px -6px 14px rgba(255, 255, 255, 0.72);
+  --inset: var(--shadow-inset);
+  --raise-1: var(--shadow-card);
+  --raise-2: -10px -10px 24px rgba(255, 255, 255, 0.9), 12px 12px 28px rgba(42, 34, 28, 0.16);
+  --raise-3: -12px -12px 28px rgba(255, 255, 255, 0.92), 14px 14px 32px rgba(42, 34, 28, 0.18);
   --bg: #eae3d9;
   --bg-surface: #f6f1ea;
   --text: #2a221c;
@@ -246,11 +248,14 @@ body {
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 select,
-textarea {
+textarea,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]).border,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]).border-border,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]).bg-background {
   background-color: #e2d9cc;
-  border: 1px solid rgba(125, 96, 74, 0.22);
-  border-radius: 8px;
-  box-shadow: var(--inset);
+  border-color: transparent;
+  border-radius: 16px;
+  box-shadow: var(--shadow-inset);
 }
 
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
@@ -346,82 +351,100 @@ input[type="range"]::-webkit-slider-thumb {
   width: 22px;
   height: 22px;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 46%),
-    linear-gradient(180deg, rgba(184, 108, 66, 0.95), rgba(122, 62, 34, 0.98));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 4px 10px rgba(154, 82, 46, 0.32);
+  border: none;
+  background: #a85f3b;
+  box-shadow: -3px -3px 6px rgba(255, 255, 255, 0.85), 3px 3px 6px rgba(42, 34, 28, 0.16);
 }
 
 /*
-  Vidro líquido de cobre.
-  O preenchimento fica um pouco mais opaco que um vidro claro para o
-  branco continuar em AA (>= 4,5:1) no miolo do controle.
+  Shadow UI. A profundidade vem só da sombra dupla:
+  luz no canto superior esquerdo, sombra difusa no inferior direito.
+  O cobre #A85F3B com branco fica em cerca de 4,8:1.
 */
+.shadow-ui,
+.shadow-ui-float {
+  border-color: transparent;
+}
+
+.shadow-ui {
+  box-shadow: var(--shadow-card);
+}
+
+.shadow-ui-float {
+  filter:
+    drop-shadow(-8px -8px 16px rgba(255, 255, 255, 0.9))
+    drop-shadow(10px 10px 18px rgba(42, 34, 28, 0.14));
+}
+
+.shadow-ui-mix {
+  border-color: transparent;
+  background-color: #eae3d9;
+  box-shadow: var(--shadow-inset);
+}
+
+.shadow-ui-btn {
+  border-color: transparent;
+  box-shadow: var(--shadow-button);
+}
+
+:is(.rounded-2xl, .rounded-3xl, .rounded-t-3xl):is(.bg-surface, .bg-card):is(.border, .border-border, .border-line):not(button):not(a) {
+  border-color: transparent;
+  box-shadow: var(--shadow-card);
+}
+
 a.bg-primary,
 button.bg-primary,
-span.bg-primary:not([aria-hidden="true"]),
-.copper-glass {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
+span.bg-primary:not([aria-hidden="true"]) {
+  border: none;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.48);
-  background-color: rgba(122, 62, 32, 0.94);
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 20%),
-    linear-gradient(180deg, rgba(196, 122, 78, 0.28), rgba(154, 82, 46, 0.05));
+  background-color: #a85f3b;
+  background-image: none;
   color: #ffffff;
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 10px 28px rgba(154, 82, 46, 0.32),
-    0 2px 8px rgba(42, 34, 28, 0.05);
-  text-shadow: 0 1px 1px rgba(62, 28, 12, 0.22);
+  box-shadow: var(--shadow-button);
+  text-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   transition:
     transform var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out),
-    background-image var(--duration-fast) var(--ease-out),
-    filter var(--duration-fast) var(--ease-out);
+    background-color var(--duration-fast) var(--ease-out);
 }
 
-a.bg-primary::before,
-button.bg-primary::before,
-span.bg-primary:not([aria-hidden="true"])::before,
-.copper-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 22%;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
-  pointer-events: none;
+span.bg-primary:not([aria-hidden="true"]) {
+  box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.85), 3px 3px 8px rgba(42, 34, 28, 0.14);
+}
+
+button.bg-surface,
+button.bg-card,
+button.bg-fill,
+button.bg-well,
+a.bg-fill,
+a.bg-surface.rounded-full,
+a.bg-card.rounded-full {
+  border-color: transparent;
+  background-color: #f6f1ea;
+  background-image: none;
+  color: #2a221c;
+  box-shadow: var(--shadow-button);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   a.bg-primary:hover,
-  button.bg-primary:hover:not(:disabled),
-  .copper-glass:hover:not(:disabled) {
-    background-image:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0) 24%),
-      linear-gradient(180deg, rgba(214, 146, 104, 0.36), rgba(166, 92, 52, 0.08));
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.86),
-      0 16px 34px rgba(154, 82, 46, 0.38),
-      0 4px 10px rgba(42, 34, 28, 0.06);
+  button.bg-primary:hover:not(:disabled) {
+    background-color: #a85f3b;
+    box-shadow: -6px -6px 14px rgba(255, 255, 255, 0.9), 8px 8px 18px rgba(42, 34, 28, 0.16);
     transform: translateY(-1px);
   }
 
   a.bg-primary:active,
   button.bg-primary:active:not(:disabled),
-  .copper-glass:active:not(:disabled) {
-    transform: scale(0.985);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.4),
-      0 4px 14px rgba(154, 82, 46, 0.22);
+  .shadow-ui-btn:active:not(:disabled),
+  button.bg-surface:active:not(:disabled),
+  button.bg-card:active:not(:disabled),
+  button.bg-fill:active:not(:disabled),
+  a.bg-fill:active {
+    transform: none;
+    box-shadow: var(--shadow-inset);
   }
 }
 
@@ -429,41 +452,7 @@ button.bg-primary:disabled,
 button.bg-primary:disabled:hover,
 button.bg-primary:disabled:active {
   transform: none;
-  box-shadow: none;
-}
-
-.copper-glass-card {
-  position: relative;
-  isolation: isolate;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background-color: rgba(246, 241, 234, 0.66);
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.08) 38%, transparent 68%),
-    linear-gradient(160deg, rgba(184, 108, 66, 0.28), rgba(154, 82, 46, 0.16));
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75),
-    0 14px 34px rgba(154, 82, 46, 0.16);
-  color: #2a221c;
-}
-
-button[role="tab"],
-button[role="tab"]:hover,
-button[role="tab"]:active {
-  background-image: none;
-  background-color: #e2d9cc;
-  color: #5e5146;
-  border: 1px solid transparent;
-  box-shadow: var(--inset);
-  text-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transform: none;
-}
-
-button[role="tab"]::before {
-  content: none;
+  box-shadow: var(--shadow-button);
 }
 
 button[role="tab"][aria-selected="true"],
@@ -472,40 +461,35 @@ button[role="tab"][aria-selected="true"]:active {
   background-image: none;
   background-color: #f6f1ea;
   color: #2a221c;
-  border: 2px solid #b86f47;
-  box-shadow: var(--raise-1);
-  text-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  border: none;
+  box-shadow: var(--shadow-button);
   transform: none;
 }
 
 .segmented {
+  border: none;
   border-radius: 9999px;
-  background: #e2d9cc;
-  box-shadow: var(--inset);
+  background: #eae3d9;
+  box-shadow: var(--shadow-inset);
 }
 
 .segmented button {
   border-radius: 9999px;
 }
 
-.segmented button::before {
-  content: none;
-}
-
 .segmented button[aria-pressed="true"],
 .segmented button[aria-pressed="true"]:hover,
-.segmented button[aria-pressed="true"]:active {
+.segmented button[aria-pressed="true"]:active,
+.segmented button.bg-primary,
+.segmented button.bg-primary:hover,
+.segmented button.bg-primary:active {
   background-image: none;
   background-color: #f6f1ea;
   color: #2a221c;
-  border: 2px solid #b86f47;
+  border: none;
   border-radius: 9999px;
-  box-shadow: var(--raise-1);
+  box-shadow: var(--shadow-button);
   text-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   transform: none;
 }
 

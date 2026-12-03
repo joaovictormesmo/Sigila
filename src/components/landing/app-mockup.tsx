@@ -14,13 +14,13 @@ export function AppMockup() {
         viewBox="0 0 360 520"
         role="img"
         aria-labelledby="mockup-title mockup-desc"
-        className="h-auto w-full"
+        className="shadow-ui-float h-auto w-full"
       >
         <title id="mockup-title">Prévia do sigila</title>
         <desc id="mockup-desc">
           Agenda do dia, uma ficha cifrada e o caixa do mês, com o valor {formatBRL(money.atual.revenueCents)}.
         </desc>
-        <rect x="8" y="8" width="344" height="504" rx="28" fill="#F6F1EA" stroke="#D4C6B6" />
+        <rect x="8" y="8" width="344" height="504" rx="28" fill="#F6F1EA" />
         <image href="/brand/svg/icon-symbol.svg" x="24" y="28" width="28" height="28" />
         <text x="60" y="48" fill="#2A221C" fontSize="22" fontWeight="700" letterSpacing="-0.8">
           sigila

@@ -7,7 +7,7 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 }
 
 const control =
-  "min-h-11 w-full rounded-lg border border-line bg-well px-3 py-2 text-base text-ink outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-text-faint disabled:cursor-not-allowed aria-[invalid=true]:border-danger";
+  "min-h-11 w-full rounded-2xl bg-well px-3 py-2 text-base text-ink outline-none transition-[box-shadow] duration-200 placeholder:text-text-faint disabled:cursor-not-allowed";
 
 export function Field({
   label,
@@ -45,11 +45,9 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", className, ...props }: ButtonProps) {
   const styles = {
-    primary: "copper-glass rounded-full bg-primary text-white",
-    secondary:
-      "border border-[rgba(125,96,74,0.28)] bg-surface text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_4px_8px_rgba(42,34,28,0.08)] hover:bg-[#F8F4EE]",
-    danger:
-      "border border-[#8E3A30] bg-[#B54A3A] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_8px_rgba(42,34,28,0.12)] hover:bg-[#9A3E32]",
+    primary: "rounded-full bg-primary text-white",
+    secondary: "shadow-ui-btn rounded-full border-0 bg-surface text-ink",
+    danger: "shadow-ui-btn rounded-full border-0 bg-[#B54A3A] text-white",
     ghost: "border border-transparent bg-transparent text-accent hover:bg-fill",
   }[variant];
   return (
@@ -57,7 +55,7 @@ export function Button({ variant = "primary", className, ...props }: ButtonProps
       {...props}
       className={cx(
         "press inline-flex min-h-11 items-center justify-center px-4 py-2 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:transform-none disabled:shadow-none",
-        variant === "primary" ? "rounded-full" : "rounded-lg",
+        variant === "ghost" ? "rounded-lg" : "rounded-full",
         styles,
         className,
       )}
@@ -73,7 +71,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cx("rounded-2xl border border-border bg-surface p-5 shadow-sm", className)}>
+    <section className={cx("shadow-ui rounded-2xl bg-surface p-5", className)}>
       {children}
     </section>
   );
@@ -112,9 +110,9 @@ export function Banner({
   children: React.ReactNode;
 }) {
   const styles = {
-    info: "copper-glass-card text-accent-ink",
-    warn: "border-2 border-warning bg-warning-soft text-warning shadow-[inset_2px_2px_5px_rgba(42,34,28,0.08),inset_-1px_-1px_2px_rgba(255,255,255,0.7)]",
-    danger: "border-2 border-[#B54A3A] bg-danger-soft text-danger shadow-[inset_2px_2px_5px_rgba(42,34,28,0.08),inset_-1px_-1px_2px_rgba(255,255,255,0.7)]",
+    info: "shadow-ui bg-surface text-accent-ink",
+    warn: "shadow-ui bg-warning-soft text-warning",
+    danger: "shadow-ui bg-danger-soft text-danger",
   }[tone];
   return <div className={cx("rounded-2xl px-4 py-3 text-sm leading-6", styles)}>{children}</div>;
 }
@@ -129,7 +127,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface px-4 py-10 text-center shadow-sm">
+    <div className="shadow-ui rounded-2xl bg-surface px-4 py-10 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/svg/icon-symbol.svg" alt="" width={40} height={40} className="mx-auto mb-3" />
       <p className="font-sans text-xl font-semibold tracking-tight">{title}</p>
@@ -178,7 +176,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className="max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] w-full max-w-lg overflow-auto rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg sm:rounded-3xl"
+        className="shadow-ui max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] w-full max-w-lg overflow-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
