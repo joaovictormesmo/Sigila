@@ -45,7 +45,7 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", className, ...props }: ButtonProps) {
   const styles = {
-    primary: "border border-[#8E4D2C] bg-primary text-white hover:bg-primary-hover",
+    primary: "copper-glass rounded-full bg-primary text-white",
     secondary:
       "border border-[rgba(125,96,74,0.28)] bg-surface text-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_4px_8px_rgba(42,34,28,0.08)] hover:bg-[#F8F4EE]",
     danger:
@@ -56,7 +56,8 @@ export function Button({ variant = "primary", className, ...props }: ButtonProps
     <button
       {...props}
       className={cx(
-        "press inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-base font-semibold transition-[transform,background-color,box-shadow,color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:transform-none disabled:shadow-none",
+        "press inline-flex min-h-11 items-center justify-center px-4 py-2 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:transform-none disabled:shadow-none",
+        variant === "primary" ? "rounded-full" : "rounded-lg",
         styles,
         className,
       )}
@@ -111,20 +112,11 @@ export function Banner({
   children: React.ReactNode;
 }) {
   const styles = {
-    info: "border-[#B86F47] bg-accent-soft text-accent-ink",
-    warn: "border-warning bg-warning-soft text-warning",
-    danger: "border-[#B54A3A] bg-danger-soft text-danger",
+    info: "copper-glass-card text-accent-ink",
+    warn: "border-2 border-warning bg-warning-soft text-warning shadow-[inset_2px_2px_5px_rgba(42,34,28,0.08),inset_-1px_-1px_2px_rgba(255,255,255,0.7)]",
+    danger: "border-2 border-[#B54A3A] bg-danger-soft text-danger shadow-[inset_2px_2px_5px_rgba(42,34,28,0.08),inset_-1px_-1px_2px_rgba(255,255,255,0.7)]",
   }[tone];
-  return (
-    <div
-      className={cx(
-        "rounded-2xl border-2 px-4 py-3 text-sm leading-6 shadow-[inset_2px_2px_5px_rgba(42,34,28,0.08),inset_-1px_-1px_2px_rgba(255,255,255,0.7)]",
-        styles,
-      )}
-    >
-      {children}
-    </div>
-  );
+  return <div className={cx("rounded-2xl px-4 py-3 text-sm leading-6", styles)}>{children}</div>;
 }
 
 export function EmptyState({

@@ -59,8 +59,8 @@ export function PricingTable() {
           return (
             <article
               key={id}
-              className={`grid content-start gap-3 rounded-3xl border bg-surface p-5 ${
-                featured ? "border-accent" : "border-border"
+              className={`grid content-start gap-3 rounded-3xl p-5 ${
+                featured ? "copper-glass-card" : "border border-border bg-surface"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
