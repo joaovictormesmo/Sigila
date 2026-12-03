@@ -5,10 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { SigilaLock } from "@/components/brand/sigila-lock";
+import { HomeReturnLink } from "@/components/home-return";
 import { Logo } from "@/components/logo";
 import { Banner, Button, Field, Skeleton, TextInput } from "@/components/ui";
 import { VaultError } from "@/lib/crypto/vault";
 import { humanizeError } from "@/lib/errors";
+import { homeReturnFor } from "@/lib/home-return";
 
 const NAV = [
   { href: "/painel", label: "Painel" },
@@ -36,6 +38,12 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function ShellHomeLink({ pathname }: { pathname: string }) {
+  const target = homeReturnFor(pathname);
+  if (target?.mount !== "shell") return null;
+  return <HomeReturnLink href={target.href} label={target.label} ariaLabel={target.ariaLabel} />;
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const { ready, configError, userId, profile, vault, signOut, lock } = useApp();
   const pathname = usePathname();
@@ -61,6 +69,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (configError) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16">
+        <div className="mb-6">
+          <ShellHomeLink pathname={pathname} />
+        </div>
         <Banner tone="warn">{configError}</Banner>
         <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-ink-soft">
           <li>Crie um projeto no Supabase.</li>
@@ -75,6 +86,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!ready || !userId) {
     return (
       <div className="mx-auto grid max-w-xl gap-3 px-4 py-16" aria-busy="true" aria-label="Abrindo sua conta">
+        <ShellHomeLink pathname={pathname} />
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-24" />
         <Skeleton className="h-24" />
@@ -85,6 +97,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!profile) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16">
+        <div className="mb-6">
+          <ShellHomeLink pathname={pathname} />
+        </div>
         <Banner tone="danger">
           A conta existe, mas a linha em profiles não. Confira se a migração rodou por inteiro: o
           gatilho handle_new_user cria o perfil no cadastro.
@@ -96,6 +111,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!profile.onboarding_completed) {
     return <div className="mx-auto min-h-full max-w-xl px-4 py-10">{children}</div>;
   }
+
+  const showShellHome = homeReturnFor(pathname)?.mount === "shell";
 
   return (
     <div className="md:grid md:min-h-full md:grid-cols-[240px_1fr]">
@@ -130,28 +147,47 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
       <div className="flex h-dvh flex-col overflow-hidden md:block md:h-auto md:min-h-full md:overflow-visible">
         <header className="z-20 shrink-0 border-b border-border bg-surface pt-[env(safe-area-inset-top)] shadow-sm md:hidden">
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <Logo className="h-7" />
-            <button type="button" className="inline-flex min-h-11 items-center px-2 text-base text-text-secondary" onClick={() => void signOut()}>
-              Sair
-            </button>
+          <div className="flex items-center gap-2 px-4 py-3">
+            <Logo className="h-7 shrink-0" />
+            <div className="ml-auto flex items-center gap-2">
+              {showShellHome ? (
+                <div className="md:hidden">
+                  <ShellHomeLink pathname={pathname} />
+                </div>
+              ) : null}
+              <button type="button" className="inline-flex min-h-11 items-center px-2 text-base text-text-secondary" onClick={() => void signOut()}>
+                Sair
+              </button>
+            </div>
           </div>
         </header>
         <div className="shrink-0">
         {vault.status !== "unlocked" ? (
-          <div className="border-b border-line bg-warn-bg px-4 py-3 text-sm text-warn md:px-8">
+          <div className={`border-b border-line bg-warn-bg px-4 py-3 text-sm text-warn md:px-8 ${showShellHome ? "md:sticky md:top-0 md:z-20" : ""}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p>As fichas estão trancadas. A frase-senha fica só neste navegador.</p>
+              <div className="flex items-center gap-3">
+                {showShellHome ? (
+                  <div className="hidden md:block">
+                    <ShellHomeLink pathname={pathname} />
+                  </div>
+                ) : null}
+                <p>As fichas estão trancadas. A frase-senha fica só neste navegador.</p>
+              </div>
               <Button variant="secondary" onClick={() => setUnlockOpen(true)}>
                 Abrir cofre
               </Button>
             </div>
           </div>
         ) : (
-          <div className="flex justify-end border-b border-line px-4 py-2 md:px-8">
+          <div className={`flex items-center gap-3 border-b border-line px-4 py-2 md:px-8 ${showShellHome ? "sticky top-0 z-20 bg-background" : "justify-end"}`}>
+            {showShellHome ? (
+              <div className="hidden md:block">
+                <ShellHomeLink pathname={pathname} />
+              </div>
+            ) : null}
             <button
               type="button"
-              className="inline-flex min-h-11 items-center px-1 text-sm text-text-secondary underline-offset-4 hover:underline"
+              className={`inline-flex min-h-11 items-center px-1 text-sm text-text-secondary underline-offset-4 hover:underline ${showShellHome ? "ml-auto" : ""}`}
               onClick={() => {
                 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                 setSealing(true);

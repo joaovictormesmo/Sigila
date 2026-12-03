@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Analytics } from "@/components/analytics";
+import { HomeReturn } from "@/components/home-return";
 import { ToastProvider } from "@/components/motion/toast";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -61,7 +62,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={`${inter.variable} ${inter.className} h-full`}>
       <body className="min-h-full bg-background font-sans text-base text-text-primary antialiased">
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {children}
+          <HomeReturn />
+        </ToastProvider>
         <Analytics />
       </body>
     </html>
