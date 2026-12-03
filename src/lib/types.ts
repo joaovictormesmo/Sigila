@@ -41,6 +41,7 @@ export type ServiceRow = {
   exige_anamnese: boolean;
   validade_anamnese_meses: number | null;
   recomenda_teste_contato: boolean;
+  dias_retoque: number | null;
 };
 
 export type ServiceVariantRow = {
@@ -122,6 +123,7 @@ export type AppointmentRow = {
   notes_iv: string | null;
   is_example: boolean;
   buffer_minutes?: number;
+  checked_out_at?: string | null;
 };
 
 export type PaymentRow = {

@@ -5,7 +5,11 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { SigilaLock } from "@/components/brand/sigila-lock";
 import { CountUp } from "@/components/motion/reveal";
+import { CheckoutSheet } from "@/components/checkout-sheet";
 import { FichaAgendaNote } from "@/components/ficha-note";
+import { OnlineBookingBlock } from "@/components/online-booking-block";
+import { RetouchReminders } from "@/components/retouch-reminders";
+import { NoShowHint, StatusPill } from "@/components/status-pill";
 import { useToast } from "@/components/motion/toast";
 import { track } from "@/lib/analytics";
 import {
@@ -22,21 +26,24 @@ import {
   TextArea,
   TextInput,
 } from "@/components/ui";
-import { APPOINTMENT_STATUS, PAYMENT_METHODS, type PaymentMethod } from "@/lib/constants";
+import { canCheckout, isScheduledStatus, paymentSummaryLabel } from "@/lib/checkout/calc";
 import { FICHA_BADGE_LABEL, appointmentClinical, fichaStatus, intakeLink, samePhone, type FichaBadge } from "@/lib/clinical";
 import { emptyClient, latestSignedAnamnesis, openClient, openContact, openNotes, type ClientSensitive } from "@/lib/crypto/records";
 import { encryptJson } from "@/lib/crypto/vault";
 import {
-  applyPaymentMethod,
   cancelAppointment,
+  checkoutAppointment,
   createAppointment,
   insertClient,
   listAppointmentItems,
   listAppointments,
+  listBookingBlocks,
   listClients,
   listPayments,
   listPendingIntakes,
+  listServiceAddons,
   listServices,
+  markNoShow,
   updateAppointment,
 } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
@@ -44,7 +51,7 @@ import { formatBRL } from "@/lib/money";
 import { patchTestAlert, patchTestStatus } from "@/lib/patch-test";
 import { buildFichaRequest, buildWaMeLink } from "@/lib/whatsapp/sender";
 import { createClient } from "@/lib/supabase/client";
-import type { AppointmentItemRow, AppointmentRow, ClientRow, PaymentRow, PendingIntakeRow, ServiceRow } from "@/lib/types";
+import type { AppointmentItemRow, AppointmentRow, ClientRow, PaymentRow, PendingIntakeRow, ServiceAddonRow, ServiceRow } from "@/lib/types";
 import {
   addCalendarDays,
   formatDayLabel,
@@ -97,7 +104,11 @@ export function AgendaScreen() {
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
+  const [addons, setAddons] = useState<ServiceAddonRow[]>([]);
+  const [blocks, setBlocks] = useState<Array<{ id: string; phone_hash: string }>>([]);
+  const [noShows, setNoShows] = useState<Array<{ id: string; client_id: string | null }>>([]);
   const [items, setItems] = useState<AppointmentItemRow[]>([]);
+  const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const [pendingIntakes, setPendingIntakes] = useState<PendingIntakeRow[]>([]);
   const [origin, setOrigin] = useState("");
   const [openedClients, setOpenedClients] = useState<Map<string, ClientSensitive>>(new Map());
@@ -127,16 +138,27 @@ export function AgendaScreen() {
     void (async () => {
       try {
         const monthStart = zonedDayBounds(`${day.slice(0, 7)}-01`).startIso;
-        const [nextAppointments, nextServices, nextClients, nextPayments, reminderCount] = await Promise.all([
-          listAppointments(supabase, userId, bounds.startIso, bounds.endIso),
-          listServices(supabase, userId),
-          listClients(supabase, userId),
-          listPayments(supabase, userId),
-          supabase.from("reminders").select("id", { count: "exact", head: true }).eq("professional_id", userId).gte("created_at", monthStart),
-        ]);
+        const [nextAppointments, nextServices, nextClients, nextPayments, nextAddons, reminderCount, misses] =
+          await Promise.all([
+            listAppointments(supabase, userId, bounds.startIso, bounds.endIso),
+            listServices(supabase, userId),
+            listClients(supabase, userId),
+            listPayments(supabase, userId),
+            listServiceAddons(supabase, userId),
+            supabase.from("reminders").select("id", { count: "exact", head: true }).eq("professional_id", userId).gte("created_at", monthStart),
+            supabase.from("appointments").select("id, client_id").eq("professional_id", userId).eq("status", "faltou"),
+          ]);
         if (cancelled) return;
+        if (misses.error) throw misses.error;
         setServices(nextServices as ServiceRow[]);
         setClients(nextClients as ClientRow[]);
+        setAddons(nextAddons as ServiceAddonRow[]);
+        setNoShows((misses.data ?? []) as Array<{ id: string; client_id: string | null }>);
+        try {
+          setBlocks(await listBookingBlocks(supabase, userId));
+        } catch {
+          setBlocks([]);
+        }
         const appointmentRows = nextAppointments as AppointmentRow[];
         setAppointments(appointmentRows);
         setPayments(nextPayments as PaymentRow[]);
@@ -216,6 +238,7 @@ export function AgendaScreen() {
   }, [vault, clients, appointments]);
 
   const unlocked = vault.status === "unlocked" ? vault : null;
+  const checkoutRow = appointments.find((row) => row.id === checkoutId) ?? null;
 
   function fichaFor(row: AppointmentRow): { badge: FichaBadge | null; patchMessage: string | null; whatsAppHref: string | null } {
     const rowItems = items.filter((item) => item.appointment_id === row.id);
@@ -315,8 +338,10 @@ export function AgendaScreen() {
           isToday={day === today}
           slug={profile?.slug ?? null}
           cents={appointments.reduce((sum, row) => {
-            const payment = payments.find((item) => item.appointment_id === row.id && item.status === "pago");
-            return sum + (payment?.amount_cents ?? 0);
+            const paid = payments
+              .filter((item) => item.appointment_id === row.id && item.status === "pago")
+              .reduce((inner, item) => inner + item.amount_cents, 0);
+            return sum + paid;
           }, 0)}
           open={closedDay !== day}
           onClose={() => {
@@ -381,7 +406,10 @@ export function AgendaScreen() {
                           }}
                         >
                           <span>
-                            {formatTime(row.starts_at)} · {openedAppointments.get(row.id)?.name || "Ficha protegida"}
+                            <span className="flex flex-wrap items-center gap-2">
+                              {formatTime(row.starts_at)} · {openedAppointments.get(row.id)?.name || "Ficha protegida"}
+                              <StatusPill status={row.status} />
+                            </span>
                             {note.badge ? (
                               <span className="mt-0.5 block text-xs text-ink-soft">{FICHA_BADGE_LABEL[note.badge]}</span>
                             ) : null}
@@ -402,27 +430,44 @@ export function AgendaScreen() {
           {appointments.map((row) => {
             const service = services.find((item) => item.id === row.service_id);
             const opened = openedAppointments.get(row.id);
-            const payment = payments.find((item) => item.appointment_id === row.id);
+            const related = payments.filter((item) => item.appointment_id === row.id);
+            const summary = paymentSummaryLabel(
+              related.map((item) => ({ status: item.status, method: item.method, amountCents: item.amount_cents })),
+            );
+            const openCheckout = canCheckout({
+              status: row.status,
+              checkedOutAt: row.checked_out_at ?? null,
+              payments: related.map((item) => ({
+                status: item.status,
+                method: item.method,
+                amountCents: item.amount_cents,
+              })),
+            });
+            const misses = row.client_id
+              ? noShows.filter((item) => item.client_id === row.client_id && item.id !== row.id).length
+              : 0;
             const note = fichaFor(row);
             return (
               <Card key={row.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm text-ink-soft">
-                      {formatTime(row.starts_at)} – {formatTime(row.ends_at)} · {APPOINTMENT_STATUS[row.status]}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                      <span>
+                        {formatTime(row.starts_at)} – {formatTime(row.ends_at)}
+                      </span>
+                      <StatusPill status={row.status} />
+                    </div>
                     <h2 className="font-sans text-2xl font-bold tracking-tight">
                       {unlocked ? opened?.name || "Sem nome" : "Ficha protegida"}
                     </h2>
+                    <NoShowHint count={misses} />
                     <p className="text-sm text-ink-soft">
                       {itemLabel(items.filter((item) => item.appointment_id === row.id)) ||
                         service?.name ||
                         "Serviço removido"}{" "}
                       · {formatBRL(row.price_cents)}
-                      {payment?.method ? ` · ${PAYMENT_METHODS[payment.method]}` : ""}
-                      {payment?.status === "pago" ? " · pago" : ""}
-                      {payment?.status === "pendente" && payment.method === "fiado" ? " · a receber" : ""}
                     </p>
+                    {summary ? <p className="text-sm font-medium">{summary}</p> : null}
                     {(row.buffer_minutes ?? 0) > 0 ? (
                       <p className="text-xs text-text-faint">Respiro de {row.buffer_minutes} min na sua agenda.</p>
                     ) : null}
@@ -440,17 +485,23 @@ export function AgendaScreen() {
                     <Button variant="secondary" onClick={() => setEditor(row)} disabled={!unlocked}>
                       Editar
                     </Button>
-                    {row.status === "agendado" ? (
-                      <Button
-                        variant="ghost"
-                        onClick={() =>
-                          void changeStatus(row.id, "concluido").catch((caught) => setError(humanizeError(caught)))
-                        }
-                      >
-                        Concluir
+                    {openCheckout && (isScheduledStatus(row.status) || row.status === "concluido") ? (
+                      <Button onClick={() => setCheckoutId(row.id)}>
+                        {row.status === "concluido" ? "Receber" : "Concluir e receber"}
                       </Button>
                     ) : null}
-                    {row.status !== "cancelado" ? (
+                    {openCheckout && isScheduledStatus(row.status) ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          if (!window.confirm("Marcar falta? Não entra no caixa e não gera lembrete de retoque.")) return;
+                          void markMissed(row.id);
+                        }}
+                      >
+                        Faltou
+                      </Button>
+                    ) : null}
+                    {openCheckout && row.status !== "cancelado" && row.status !== "faltou" ? (
                       <Button
                         variant="ghost"
                         onClick={() => {
@@ -463,19 +514,9 @@ export function AgendaScreen() {
                     ) : null}
                   </div>
                 </div>
-                {payment && payment.status === "pendente" ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {(["pix", "cartao", "dinheiro", "fiado"] as const).map((method) => (
-                      <Button
-                        key={method}
-                        variant={method === "fiado" ? "secondary" : "primary"}
-                        onClick={() =>
-                          void pay(payment, method).catch((caught) => setError(humanizeError(caught)))
-                        }
-                      >
-                        {PAYMENT_METHODS[method]}
-                      </Button>
-                    ))}
+                {unlocked && opened?.phone ? (
+                  <div className="mt-3">
+                    <OnlineBookingBlock phone={opened.phone} blocks={blocks} onChange={() => setReloadKey((value) => value + 1)} />
                   </div>
                 ) : null}
                 {unlocked && opened?.phone ? (
@@ -486,6 +527,40 @@ export function AgendaScreen() {
           })}
         </div>
       )}
+      <div className="mt-6">
+        <RetouchReminders />
+      </div>
+      {checkoutRow ? (
+        <CheckoutSheet
+          open
+          clientName={unlocked ? openedAppointments.get(checkoutRow.id)?.name || "Sem nome" : "Ficha protegida"}
+          serviceName={
+            itemLabel(items.filter((item) => item.appointment_id === checkoutRow.id)) ||
+            services.find((item) => item.id === checkoutRow.service_id)?.name ||
+            "Atendimento"
+          }
+          booked={bookedLines(checkoutRow, items, services)}
+          baseCents={checkoutRow.price_cents}
+          addons={addons
+            .filter((addon) => addon.active && addon.service_id === checkoutRow.service_id)
+            .filter((addon) => !items.some((item) => item.appointment_id === checkoutRow.id && item.addon_id === addon.id))
+            .map((addon) => ({ id: addon.id, name: addon.name, priceCents: addon.price_cents }))}
+          phone={openedAppointments.get(checkoutRow.id)?.phone ?? ""}
+          businessName={profile?.business_name || "o estúdio"}
+          onClose={() => setCheckoutId(null)}
+          onConfirm={async (draft) => {
+            const supabase = createClient();
+            if (!supabase) throw new Error("Supabase não configurado.");
+            try {
+              await checkoutAppointment(supabase, checkoutRow.id, draft.lines);
+            } catch (caught) {
+              throw new Error(humanizeError(caught));
+            }
+            setReloadKey((value) => value + 1);
+            toast("Atendimento concluído e lançado no caixa.");
+          }}
+        />
+      ) : null}
       {unlocked ? (
         <AppointmentDialog
           open={editor !== null}
@@ -528,13 +603,24 @@ export function AgendaScreen() {
     setReloadKey((value) => value + 1);
   }
 
-  async function pay(payment: PaymentRow, method: PaymentMethod) {
+  async function markMissed(id: string) {
     const supabase = createClient();
     if (!supabase) return;
-    await applyPaymentMethod(supabase, payment, method);
-    setReloadKey((value) => value + 1);
-    toast(method === "fiado" ? "Ficou em a receber." : "Recebimento anotado no atendimento.");
+    try {
+      await markNoShow(supabase, id);
+      setReloadKey((value) => value + 1);
+      toast("Falta marcada. Nada entrou no caixa.");
+    } catch (caught) {
+      setError(humanizeError(caught));
+    }
   }
+}
+
+function bookedLines(row: AppointmentRow, items: AppointmentItemRow[], services: ServiceRow[]) {
+  const lines = items.filter((item) => item.appointment_id === row.id);
+  if (lines.length > 0) return lines.map((item) => ({ name: item.name, priceCents: item.price_cents }));
+  const service = services.find((item) => item.id === row.service_id);
+  return [{ name: service?.name ?? "Atendimento", priceCents: row.price_cents }];
 }
 
 function CopyLink({ path }: { path: string }) {
@@ -797,7 +883,8 @@ function AppointmentDialog({
                 .from("payments")
                 .update({ amount_cents: service.price_cents })
                 .eq("appointment_id", editing.id)
-                .eq("status", "pendente");
+                .eq("status", "pendente")
+                .is("method", null);
             } else {
               const existing = await supabase
                 .from("appointments")

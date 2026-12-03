@@ -39,13 +39,26 @@ export const EXPENSE_CATEGORIES = [
 ] as const;
 
 export const APPOINTMENT_STATUS = {
-  agendado: "Agendado",
+  agendado: "Confirmado",
   concluido: "Concluído",
   cancelado: "Cancelado",
   faltou: "Faltou",
 } as const;
 
 export type AppointmentStatus = keyof typeof APPOINTMENT_STATUS;
+
+export function appointmentStatusLabel(status: string): string {
+  if (status === "confirmado") return APPOINTMENT_STATUS.agendado;
+  if (status in APPOINTMENT_STATUS) return APPOINTMENT_STATUS[status as AppointmentStatus];
+  return status;
+}
+
+export function appointmentStatusTone(status: string): string {
+  if (status === "agendado" || status === "confirmado") return "border-sage/50 bg-accent-soft text-accent-ink";
+  if (status === "concluido") return "border-sage bg-primary/15 text-ink";
+  if (status === "faltou") return "border-warning/40 bg-warning-soft text-warning";
+  return "border-border bg-transparent text-text-faint";
+}
 
 export const PAYMENT_METHODS = {
   pix: "Pix",

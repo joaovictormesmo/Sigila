@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { FirstSteps } from "@/components/onboarding/first-steps";
+import { RetouchReminders } from "@/components/retouch-reminders";
 import { TrialBanner } from "@/components/plan/gates";
 import { Banner, Button, Card, PageHeader, Skeleton } from "@/components/ui";
 import { professionLabel } from "@/lib/constants";
@@ -227,6 +228,9 @@ export function DashboardScreen() {
       </>
       )}
       <div className="mt-12 grid gap-8 lg:grid-cols-2">
+        <div className="lg:col-span-2">
+          <RetouchReminders />
+        </div>
         <Reveal>
           <Pressable>
             <Card className="border-line/70 shadow-none">

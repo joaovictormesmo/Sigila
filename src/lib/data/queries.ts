@@ -67,6 +67,7 @@ export async function saveService(
     exigeAnamnese?: boolean;
     validadeAnamneseMeses?: number | null;
     recomendaTesteContato?: boolean;
+    diasRetoque?: number | null;
   },
 ) {
   const payload = {
@@ -83,6 +84,7 @@ export async function saveService(
     ...(input.exigeAnamnese !== undefined ? { exige_anamnese: input.exigeAnamnese } : {}),
     ...(input.validadeAnamneseMeses !== undefined ? { validade_anamnese_meses: input.validadeAnamneseMeses } : {}),
     ...(input.recomendaTesteContato !== undefined ? { recomenda_teste_contato: input.recomendaTesteContato } : {}),
+    ...(input.diasRetoque !== undefined ? { dias_retoque: input.diasRetoque } : {}),
   };
   if (input.id) {
     return unwrap(
@@ -484,10 +486,11 @@ export async function bookPublicVisit(
     ciphertextB64: string;
     ivB64: string;
     wrappedKeyB64: string;
+    phoneHash: string;
   },
 ) {
   return unwrap(
-    await supabase.rpc("create_public_booking_v2", {
+    await supabase.rpc("create_public_booking_v3", {
       p_slug: input.slug,
       p_starts_at: input.startsAt,
       p_items: input.items.map((item) => ({
@@ -498,8 +501,84 @@ export async function bookPublicVisit(
       p_contact_ciphertext: input.ciphertextB64,
       p_contact_iv: input.ivB64,
       p_contact_wrapped_key: input.wrappedKeyB64,
+      p_phone_hash: input.phoneHash,
     }),
   ) as { id: string; manage_token: string };
+}
+
+export async function publicBookingOpen(supabase: SupabaseClient, slug: string, phoneHash: string) {
+  return unwrap(
+    await supabase.rpc("public_booking_open", { p_slug: slug, p_phone_hash: phoneHash }),
+  ) as boolean;
+}
+
+export async function checkoutAppointment(
+  supabase: SupabaseClient,
+  appointmentId: string,
+  lines: Array<{ amountCents: number; method: string; status: string; note: string | null }>,
+) {
+  unwrap(
+    await supabase.rpc("checkout_appointment", {
+      p_appointment_id: appointmentId,
+      p_lines: lines.map((line) => ({
+        amount_cents: line.amountCents,
+        method: line.method,
+        status: line.status,
+        note: line.note,
+      })),
+    }),
+  );
+}
+
+export async function markNoShow(supabase: SupabaseClient, appointmentId: string) {
+  unwrap(await supabase.rpc("mark_appointment_no_show", { p_appointment_id: appointmentId }));
+}
+
+export async function listBookingBlocks(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase.from("booking_blocks").select("id, phone_hash").eq("professional_id", userId),
+  ) as Array<{ id: string; phone_hash: string }>;
+}
+
+export async function blockOnlineBooking(supabase: SupabaseClient, userId: string, phoneHash: string) {
+  return unwrap(
+    await supabase
+      .from("booking_blocks")
+      .upsert(
+        { professional_id: userId, phone_hash: phoneHash },
+        { onConflict: "professional_id,phone_hash" },
+      )
+      .select("id, phone_hash")
+      .single(),
+  ) as { id: string; phone_hash: string };
+}
+
+export async function unblockOnlineBooking(supabase: SupabaseClient, id: string) {
+  unwrap(await supabase.from("booking_blocks").delete().eq("id", id).select("id"));
+}
+
+export async function listRetouchNudges(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase.from("retouch_nudges").select("appointment_id, status").eq("professional_id", userId),
+  ) as Array<{ appointment_id: string; status: "enviado" | "dispensado" }>;
+}
+
+export async function saveRetouchNudge(
+  supabase: SupabaseClient,
+  userId: string,
+  appointmentId: string,
+  status: "enviado" | "dispensado",
+) {
+  unwrap(
+    await supabase.from("retouch_nudges").upsert(
+      {
+        professional_id: userId,
+        appointment_id: appointmentId,
+        status,
+      },
+      { onConflict: "professional_id,appointment_id" },
+    ),
+  );
 }
 
 export async function fetchManagedBooking(supabase: SupabaseClient, slug: string, token: string) {
@@ -549,6 +628,7 @@ export async function insertServicePresets(
           exige_anamnese: preset.exigeAnamnese,
           validade_anamnese_meses: preset.validadeAnamneseMeses,
           recomenda_teste_contato: preset.recomendaTesteContato,
+          dias_retoque: preset.retouchDays,
         })),
       )
       .select("*"),

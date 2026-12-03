@@ -33,6 +33,8 @@ export type ServicePreset = {
   /** null = a cada visita. Não reescreve serviço que a profissional já salvou. */
   validadeAnamneseMeses: number | null;
   recomendaTesteContato: boolean;
+  /** Null não gera lembrete. Não altera serviço que a profissional já salvou. */
+  retouchDays: number | null;
   variants: readonly ServicePresetVariant[];
   addons: readonly ServicePresetAddon[];
 };
@@ -49,6 +51,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: false,
     validadeAnamneseMeses: null,
     recomendaTesteContato: false,
+    retouchDays: 21,
     variants: [
       { name: "Simples", durationMinutes: 40, priceCents: 4500 },
       { name: "Com henna", durationMinutes: 50, priceCents: 7000 },
@@ -66,6 +69,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: true,
     validadeAnamneseMeses: 12,
     recomendaTesteContato: true,
+    retouchDays: 30,
     variants: [
       { name: "Fio a fio", durationMinutes: 150, priceCents: 52000 },
       { name: "Shadow", durationMinutes: 120, priceCents: 45000 },
@@ -83,6 +87,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: true,
     validadeAnamneseMeses: 12,
     recomendaTesteContato: true,
+    retouchDays: 30,
     variants: [],
     addons: [],
   },
@@ -97,6 +102,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: true,
     validadeAnamneseMeses: 12,
     recomendaTesteContato: true,
+    retouchDays: 30,
     variants: [],
     addons: [{ name: "Hidratação labial", priceCents: 3000, extraMinutes: 10 }],
   },
@@ -111,6 +117,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: false,
     validadeAnamneseMeses: null,
     recomendaTesteContato: false,
+    retouchDays: null,
     variants: [],
     addons: [],
   },
@@ -125,6 +132,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: false,
     validadeAnamneseMeses: null,
     recomendaTesteContato: false,
+    retouchDays: 21,
     variants: [],
     addons: [],
   },
@@ -139,6 +147,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: false,
     validadeAnamneseMeses: null,
     recomendaTesteContato: false,
+    retouchDays: null,
     variants: [],
     addons: [],
   },
@@ -153,6 +162,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: false,
     validadeAnamneseMeses: null,
     recomendaTesteContato: false,
+    retouchDays: null,
     variants: [],
     addons: [],
   },
@@ -167,6 +177,7 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     exigeAnamnese: false,
     validadeAnamneseMeses: null,
     recomendaTesteContato: false,
+    retouchDays: null,
     variants: [],
     addons: [],
   },
