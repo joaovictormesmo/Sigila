@@ -122,7 +122,9 @@
   --copper-glow: rgba(184, 111, 71, 0.28);
   --ink: #2a221c;
   --shadow-button: -5px -5px 12px rgba(255, 255, 255, 0.85), 6px 6px 14px rgba(42, 34, 28, 0.14);
+  --shadow-button-hover: -3px -3px 8px rgba(255, 255, 255, 0.72), 3px 3px 8px rgba(42, 34, 28, 0.12);
   --shadow-card: -8px -8px 20px rgba(255, 255, 255, 0.85), 10px 10px 24px rgba(42, 34, 28, 0.14);
+  --shadow-card-hover: -4px -4px 12px rgba(255, 255, 255, 0.75), 5px 5px 12px rgba(42, 34, 28, 0.12);
   --shadow-inset: inset 6px 6px 14px rgba(42, 34, 28, 0.14), inset -6px -6px 14px rgba(255, 255, 255, 0.72);
   --inset: var(--shadow-inset);
   --raise-1: var(--shadow-card);
@@ -213,22 +215,51 @@ body {
 .lift {
   box-shadow: var(--raise-1);
   transition:
-    transform var(--duration-md) var(--ease-out),
-    box-shadow var(--duration-md) var(--ease-out);
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lift:hover,
+:is(.rounded-2xl, .rounded-3xl).lift:is(.bg-surface, .bg-card):hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.lift:active,
+:is(.rounded-2xl, .rounded-3xl).lift:is(.bg-surface, .bg-card):active {
+  box-shadow: var(--shadow-inset);
+}
+
+.shadow-press .shadow-ui {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shadow-press:hover .shadow-ui {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.shadow-press:active .shadow-ui {
+  box-shadow: var(--shadow-inset);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lift:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--raise-2);
+  .lift:hover,
+  .shadow-press:hover .shadow-ui {
+    transform: translateY(1px) scale(0.992);
+  }
+
+  .lift:active,
+  .shadow-press:active .shadow-ui {
+    transform: translateY(2px) scale(0.985);
   }
 
   .press:hover {
-    transform: translateY(-1px);
+    transform: translateY(1px) scale(0.992);
   }
 
   .press:active {
-    transform: translateY(1px);
+    transform: translateY(2px) scale(0.985);
   }
 }
 
@@ -405,9 +436,21 @@ span.bg-primary:not([aria-hidden="true"]) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   transition:
-    transform var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button.bg-surface,
+button.bg-card,
+button.bg-fill,
+button.bg-well,
+a.bg-fill,
+a.bg-surface.rounded-full,
+a.bg-card.rounded-full,
+.shadow-ui-btn {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 span.bg-primary:not([aria-hidden="true"]) {
@@ -428,23 +471,57 @@ a.bg-card.rounded-full {
   box-shadow: var(--shadow-button);
 }
 
+a.bg-primary:hover,
+button.bg-primary:hover:not(:disabled),
+button.bg-surface:hover:not(:disabled),
+button.bg-card:hover:not(:disabled),
+button.bg-fill:hover:not(:disabled),
+button.bg-well:hover:not(:disabled),
+a.bg-fill:hover,
+a.bg-surface.rounded-full:hover,
+a.bg-card.rounded-full:hover,
+.shadow-ui-btn:hover:not(:disabled) {
+  box-shadow: var(--shadow-button-hover);
+}
+
+a.bg-primary:active,
+button.bg-primary:active:not(:disabled),
+button.bg-surface:active:not(:disabled),
+button.bg-card:active:not(:disabled),
+button.bg-fill:active:not(:disabled),
+button.bg-well:active:not(:disabled),
+a.bg-fill:active,
+a.bg-surface.rounded-full:active,
+a.bg-card.rounded-full:active,
+.shadow-ui-btn:active:not(:disabled) {
+  box-shadow: var(--shadow-inset);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   a.bg-primary:hover,
-  button.bg-primary:hover:not(:disabled) {
-    background-color: #a85f3b;
-    box-shadow: -6px -6px 14px rgba(255, 255, 255, 0.9), 8px 8px 18px rgba(42, 34, 28, 0.16);
-    transform: translateY(-1px);
+  button.bg-primary:hover:not(:disabled),
+  button.bg-surface:hover:not(:disabled),
+  button.bg-card:hover:not(:disabled),
+  button.bg-fill:hover:not(:disabled),
+  button.bg-well:hover:not(:disabled),
+  a.bg-fill:hover,
+  a.bg-surface.rounded-full:hover,
+  a.bg-card.rounded-full:hover,
+  .shadow-ui-btn:hover:not(:disabled) {
+    transform: translateY(1px) scale(0.992);
   }
 
   a.bg-primary:active,
   button.bg-primary:active:not(:disabled),
-  .shadow-ui-btn:active:not(:disabled),
   button.bg-surface:active:not(:disabled),
   button.bg-card:active:not(:disabled),
   button.bg-fill:active:not(:disabled),
-  a.bg-fill:active {
-    transform: none;
-    box-shadow: var(--shadow-inset);
+  button.bg-well:active:not(:disabled),
+  a.bg-fill:active,
+  a.bg-surface.rounded-full:active,
+  a.bg-card.rounded-full:active,
+  .shadow-ui-btn:active:not(:disabled) {
+    transform: translateY(2px) scale(0.985);
   }
 }
 
@@ -455,15 +532,12 @@ button.bg-primary:disabled:active {
   box-shadow: var(--shadow-button);
 }
 
-button[role="tab"][aria-selected="true"],
-button[role="tab"][aria-selected="true"]:hover,
-button[role="tab"][aria-selected="true"]:active {
+button[role="tab"][aria-selected="true"] {
   background-image: none;
   background-color: #f6f1ea;
   color: #2a221c;
   border: none;
   box-shadow: var(--shadow-button);
-  transform: none;
 }
 
 .segmented {
@@ -478,11 +552,7 @@ button[role="tab"][aria-selected="true"]:active {
 }
 
 .segmented button[aria-pressed="true"],
-.segmented button[aria-pressed="true"]:hover,
-.segmented button[aria-pressed="true"]:active,
-.segmented button.bg-primary,
-.segmented button.bg-primary:hover,
-.segmented button.bg-primary:active {
+.segmented button.bg-primary {
   background-image: none;
   background-color: #f6f1ea;
   color: #2a221c;
@@ -490,7 +560,6 @@ button[role="tab"][aria-selected="true"]:active {
   border-radius: 9999px;
   box-shadow: var(--shadow-button);
   text-shadow: none;
-  transform: none;
 }
 
 table thead {
@@ -527,10 +596,42 @@ nav.fixed[aria-label="Seções"] a[aria-current="page"] {
   }
 
   .lift:hover,
+  .lift:active,
   .press:hover,
   .press:active,
+  .shadow-press:hover .shadow-ui,
+  .shadow-press:active .shadow-ui,
+  a.bg-primary:hover,
   a.bg-primary:active,
-  button.bg-primary:active {
+  button.bg-primary:hover,
+  button.bg-primary:active,
+  button.bg-surface:hover,
+  button.bg-surface:active,
+  button.bg-card:hover,
+  button.bg-card:active,
+  button.bg-fill:hover,
+  button.bg-fill:active,
+  a.bg-fill:hover,
+  a.bg-fill:active,
+  .shadow-ui-btn:hover,
+  .shadow-ui-btn:active {
     transform: none !important;
+  }
+
+  a.bg-primary,
+  button.bg-primary,
+  button.bg-surface,
+  button.bg-card,
+  button.bg-fill,
+  button.bg-well,
+  a.bg-fill,
+  a.bg-surface.rounded-full,
+  a.bg-card.rounded-full,
+  .shadow-ui-btn,
+  .lift,
+  .shadow-press .shadow-ui {
+    transition-property: box-shadow !important;
+    transition-duration: 160ms !important;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 }
