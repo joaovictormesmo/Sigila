@@ -33,7 +33,7 @@ export function PricingTable() {
         <div
           role="group"
           aria-label="Período de cobrança"
-          className="inline-flex rounded-full border border-border bg-surface p-1"
+          className="segmented inline-flex rounded-full border border-border p-1"
         >
           {(["mensal", "anual"] as const).map((item) => (
             <button

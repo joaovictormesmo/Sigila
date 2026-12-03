@@ -75,13 +75,13 @@ export function SigilaLock({
           <path
             d={SHACKLE}
             fill="none"
-            stroke="#8FAF9A"
+            stroke="#B86F47"
             strokeWidth="28"
             strokeLinecap="butt"
             strokeLinejoin="round"
           />
         </motion.g>
-        <path d={BODY} fill="#8FAF9A" />
+        <path d={BODY} fill="#B86F47" />
       </g>
     </svg>
   );

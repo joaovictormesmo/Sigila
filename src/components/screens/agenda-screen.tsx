@@ -308,7 +308,7 @@ export function AgendaScreen() {
         </div>
       ) : null}
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Visão da agenda" className="inline-flex rounded-full border border-border p-1">
+        <div role="group" aria-label="Visão da agenda" className="segmented inline-flex rounded-full border border-border p-1">
           {(["dia", "semana"] as const).map((item) => (
             <button
               key={item}

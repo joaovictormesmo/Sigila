@@ -398,15 +398,15 @@ function StepArt({ index }: { index: number }) {
       <rect x="1" y="1" width="70" height="54" rx="12" stroke="currentColor" className="text-border" />
       {index === 1 ? (
         <>
-          <rect x="12" y="14" width="28" height="28" rx="6" stroke="#8FAF9A" strokeWidth="1.6" />
+          <rect x="12" y="14" width="28" height="28" rx="6" stroke="#B86F47" strokeWidth="1.6" />
           <path d="M20 28h12M26 22v12" stroke="currentColor" strokeWidth="1.6" />
         </>
       ) : null}
       {index === 2 ? (
         <>
-          <rect x="12" y="16" width="34" height="24" rx="6" stroke="#8FAF9A" strokeWidth="1.6" />
+          <rect x="12" y="16" width="34" height="24" rx="6" stroke="#B86F47" strokeWidth="1.6" />
           <path d="M12 24h34" stroke="currentColor" strokeWidth="1.6" />
-          <circle cx="38" cy="31" r="2" fill="#8FAF9A" />
+          <circle cx="38" cy="31" r="2" fill="#B86F47" />
         </>
       ) : null}
     </svg>

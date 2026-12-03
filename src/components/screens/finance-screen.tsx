@@ -179,7 +179,7 @@ export function FinanceScreen() {
           Quando um atendimento for marcado como pago, ele entra aqui.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-card">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-sm">
           <table className="w-full min-w-[36rem] text-left text-sm">
             <thead className="text-ink-soft">
               <tr>

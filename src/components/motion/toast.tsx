@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
               transition={{ duration: reduce ? 0 : 0.22, ease: easeOut }}
-              className="pointer-events-auto max-w-sm rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-6 text-text-primary shadow-md"
+              className="pointer-events-auto max-w-sm rounded-2xl border border-border border-l-4 border-l-primary bg-surface px-4 py-3 text-sm leading-6 text-text-primary shadow-md"
             >
               {toast.message}
             </motion.p>

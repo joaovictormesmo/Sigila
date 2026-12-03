@@ -99,10 +99,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="md:grid md:min-h-full md:grid-cols-[240px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col bg-tinta text-linen md:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface text-ink shadow-[4px_0_16px_rgba(42,34,28,0.06)] md:flex">
         <div className="px-5 py-6">
-          <Logo variant="ink" />
-          <p className="mt-3 text-base text-stone">{profile.business_name || "Seu estúdio"}</p>
+          <Logo />
+          <p className="mt-3 text-base text-text-secondary">{profile.business_name || "Seu estúdio"}</p>
         </div>
         <nav className="grid gap-1 px-3" aria-label="Seções">
           {NAV.map((item) => (
@@ -110,10 +110,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               aria-current={isActive(pathname, item.href) ? "page" : undefined}
-              className={`min-h-11 rounded-xl border-l-2 px-3 py-2 text-base transition-colors duration-200 ${
+              className={`min-h-11 rounded-lg border-l-2 px-3 py-2 text-base transition-[background-color,box-shadow,color] duration-200 ${
                 isActive(pathname, item.href)
-                  ? "border-sage bg-surface text-linen"
-                  : "border-transparent text-stone hover:bg-chrome-hover hover:text-linen"
+                  ? "border-primary bg-background font-semibold text-ink shadow-sm"
+                  : "border-transparent text-text-secondary hover:bg-fill hover:text-ink"
               }`}
             >
               {item.label}
@@ -123,13 +123,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => void signOut()}
-          className="mx-3 mt-auto mb-4 min-h-11 rounded-xl px-3 py-2 text-left text-base text-stone hover:bg-chrome-hover hover:text-linen"
+          className="mx-3 mt-auto mb-4 min-h-11 rounded-lg px-3 py-2 text-left text-base text-text-secondary hover:bg-fill hover:text-ink"
         >
           Sair
         </button>
       </aside>
       <div className="flex h-dvh flex-col overflow-hidden md:block md:h-auto md:min-h-full md:overflow-visible">
-        <header className="z-20 shrink-0 border-b border-line bg-background pt-[env(safe-area-inset-top)] md:hidden">
+        <header className="z-20 shrink-0 border-b border-border bg-surface pt-[env(safe-area-inset-top)] shadow-sm md:hidden">
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <Logo className="h-7" />
             <button type="button" className="inline-flex min-h-11 items-center px-2 text-base text-text-secondary" onClick={() => void signOut()}>
@@ -185,7 +185,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_16px_rgba(42,34,28,0.08)] backdrop-blur md:hidden"
         aria-label="Seções"
       >
         <ul className="grid grid-cols-5">
@@ -195,7 +195,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 aria-current={isActive(pathname, item.href) ? "page" : undefined}
                 className={`flex min-h-14 items-center justify-center px-1 text-sm font-medium ${
-                  isActive(pathname, item.href) ? "text-sage" : "text-stone"
+                  isActive(pathname, item.href) ? "text-accent" : "text-text-secondary"
                 }`}
               >
                 {item.label}
@@ -205,7 +205,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <li>
             <button
               type="button"
-              className="flex min-h-14 w-full items-center justify-center text-sm font-medium text-stone"
+              className="flex min-h-14 w-full items-center justify-center text-sm font-medium text-text-secondary"
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen(true)}
             >
@@ -220,7 +220,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Mais seções"
-            className="absolute inset-x-0 bottom-0 max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] overflow-auto rounded-t-3xl bg-surface p-4 pt-5 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            className="absolute inset-x-0 bottom-0 max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] overflow-auto rounded-t-3xl border border-border bg-surface p-4 pt-5 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lg"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="grid gap-1">
@@ -319,7 +319,7 @@ function UnlockDialog({ open, onClose }: { open: boolean; onClose: () => void })
         role="dialog"
         aria-modal="true"
         aria-labelledby="unlock-title"
-        className="max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] w-full max-w-md overflow-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl"
+        className="max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] w-full max-w-md overflow-auto rounded-t-3xl border border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
         onSubmit={async (event) => {
           event.preventDefault();

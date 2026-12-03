@@ -828,10 +828,15 @@ function Switch({
         <span className="block text-sm font-medium">{label}</span>
         <span className="block text-xs leading-5 text-ink-soft">{hint}</span>
       </span>
-      <span className={`relative h-7 w-12 shrink-0 rounded-full ${pressed ? "bg-primary" : "bg-border-strong"}`} aria-hidden="true">
+      <span
+        className={`relative h-8 w-14 shrink-0 rounded-full shadow-[inset_2px_2px_4px_rgba(42,34,28,0.16),inset_-1px_-1px_2px_rgba(255,255,255,0.7)] ${
+          pressed ? "bg-primary" : "bg-well"
+        }`}
+        aria-hidden="true"
+      >
         <span
-          className={`absolute top-0.5 h-6 w-6 rounded-full shadow-sm ${
-            pressed ? "left-5 bg-on-primary" : "left-0.5 bg-text-primary"
+          className={`absolute top-1 h-6 w-6 rounded-full bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_4px_rgba(42,34,28,0.18)] ${
+            pressed ? "left-7" : "left-1"
           }`}
         />
       </span>

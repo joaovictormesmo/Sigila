@@ -90,7 +90,7 @@ export function GrowBar({
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-paper-deep">
         <motion.div
-          className="h-full origin-left rounded-full bg-ink/80"
+          className="h-full origin-left rounded-full bg-primary"
           initial={reduce ? false : { scaleX: 0 }}
           whileInView={{ scaleX: 1 }}
           viewport={{ once: true, margin: "-40px" }}

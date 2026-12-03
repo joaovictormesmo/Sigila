@@ -124,7 +124,7 @@ export function PersonalScreen() {
           </p>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-paper-deep">
-          <div className="h-full bg-pine" style={{ width: `${bar}%` }} />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${bar}%` }} />
         </div>
         <p className="mt-2 text-sm text-ink-soft">
           {summary.goalRemainingCents === 0 && summary.goalTargetCents > 0

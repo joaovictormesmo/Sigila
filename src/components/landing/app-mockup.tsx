@@ -20,53 +20,53 @@ export function AppMockup() {
         <desc id="mockup-desc">
           Agenda do dia, uma ficha cifrada e o caixa do mês, com o valor {formatBRL(money.atual.revenueCents)}.
         </desc>
-        <rect x="8" y="8" width="344" height="504" rx="28" fill="#242220" stroke="#3e3a36" />
+        <rect x="8" y="8" width="344" height="504" rx="28" fill="#F6F1EA" stroke="#D4C6B6" />
         <image href="/brand/svg/icon-symbol.svg" x="24" y="28" width="28" height="28" />
-        <text x="60" y="48" fill="#f1ece6" fontSize="22" fontWeight="700" letterSpacing="-0.8">
+        <text x="60" y="48" fill="#2A221C" fontSize="22" fontWeight="700" letterSpacing="-0.8">
           sigila
         </text>
-        <text x="250" y="46" fill="#8faf9a" fontSize="12">
+        <text x="250" y="46" fill="#B86F47" fontSize="12">
           EXEMPLO
         </text>
 
-        <text x="28" y="88" fill="#a8988c" fontSize="13">
+        <text x="28" y="88" fill="#6E6256" fontSize="13">
           Agenda de hoje
         </text>
         {DEMO_APPOINTMENTS.map((item, index) => {
           const y = 108 + index * 52;
           return (
             <g key={item.id}>
-              <rect x="24" y={y} width="312" height="44" rx="12" fill="#2e2b28" />
-              <text x="36" y={y + 27} fill="#a8988c" fontSize="13">
+              <rect x="24" y={y} width="312" height="44" rx="12" fill="#E2D9CC" />
+              <text x="36" y={y + 27} fill="#6E6256" fontSize="13">
                 {item.time}
               </text>
-              <text x="92" y={y + 27} fill="#f1ece6" fontSize="14">
+              <text x="92" y={y + 27} fill="#2A221C" fontSize="14">
                 {item.title}
               </text>
             </g>
           );
         })}
 
-        <text x="28" y="286" fill="#a8988c" fontSize="13">
+        <text x="28" y="286" fill="#6E6256" fontSize="13">
           Ficha
         </text>
-        <rect x="24" y="298" width="312" height="64" rx="12" fill="#2e2b28" />
-        <text x="36" y="326" fill="#f1ece6" fontSize="14">
+        <rect x="24" y="298" width="312" height="64" rx="12" fill="#E2D9CC" />
+        <text x="36" y="326" fill="#2A221C" fontSize="14">
           Ana · protegida
         </text>
-        <text x="36" y="348" fill="#a8988c" fontSize="12" fontFamily="ui-monospace, monospace">
+        <text x="36" y="348" fill="#6E6256" fontSize="12" fontFamily="ui-monospace, monospace">
           ciphertext:v1:8f3a…c2e
         </text>
 
-        <text x="28" y="394" fill="#a8988c" fontSize="13">
+        <text x="28" y="394" fill="#6E6256" fontSize="13">
           Caixa do mês
         </text>
-        <rect x="24" y="406" width="312" height="78" rx="12" fill="#2e2b28" />
-        <text x="36" y="466" fill="#c9bdb2" fontSize="13">
+        <rect x="24" y="406" width="312" height="78" rx="12" fill="#E2D9CC" />
+        <text x="36" y="466" fill="#5E5146" fontSize="13">
           lucro {formatBRL(money.atual.profitCents)}
         </text>
       </svg>
-      <p className="pointer-events-none absolute top-[78%] left-[10%] font-sans text-[clamp(1.35rem,4vw,1.7rem)] font-bold tracking-tight text-linen">
+      <p className="pointer-events-none absolute top-[78%] left-[10%] font-sans text-[clamp(1.35rem,4vw,1.7rem)] font-bold tracking-tight text-ink">
         <CountUp cents={money.atual.revenueCents} />
       </p>
       <figcaption className="sr-only">

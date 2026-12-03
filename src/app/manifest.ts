@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Agenda, fichas e caixa, com sigilo.",
     start_url: "/",
     display: "standalone",
-    background_color: "#151412",
-    theme_color: "#151412",
+    background_color: "#EAE3D9",
+    theme_color: "#EAE3D9",
     lang: "pt-BR",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
