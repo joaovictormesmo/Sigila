@@ -62,6 +62,7 @@ export function buildBookingConfirmation(input: {
   durationLabel: string;
   policy: string;
   manageUrl: string;
+  intakeUrl?: string;
 }): string {
   const name = input.clientName.trim() || "olá";
   const studio = input.businessName.trim() || "o estúdio";
@@ -74,11 +75,18 @@ export function buildBookingConfirmation(input: {
     input.whenLabel,
     `${input.durationLabel} · ${input.totalLabel}`,
     policy ? `\nPolítica de cancelamento: ${policy}` : "",
+    input.intakeUrl ? `\nAntes do horário, preencha sua ficha: ${input.intakeUrl}` : "",
     "",
     `Para remarcar ou cancelar: ${input.manageUrl}`,
   ]
     .filter((part) => part !== "")
     .join("\n");
+}
+
+export function buildFichaRequest(input: { clientName: string; businessName: string; url: string }): string {
+  const name = input.clientName.trim() || "olá";
+  const studio = input.businessName.trim() || "o estúdio";
+  return `Oi, ${name}! Aqui é ${studio}. Antes do horário, pode preencher sua ficha neste link? ${input.url}\nLeva um minuto e ajuda no atendimento.`;
 }
 
 export function buildCloudApiRequest(input: {

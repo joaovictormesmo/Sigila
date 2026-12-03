@@ -8,6 +8,12 @@ import { Banner, Button, Field, TextArea, TextInput } from "@/components/ui";
 import { bookableDays, freeSlots } from "@/lib/agenda/slots";
 import { isClientPhone, type PublicStudio } from "@/lib/booking/public";
 import {
+  intakeLink,
+  intakeServiceSlug,
+  selectionRecommendsPatch,
+  selectionRequiresAnamnesis,
+} from "@/lib/clinical";
+import {
   groupByCategory,
   manageBookingUrl,
   quoteVisit,
@@ -59,7 +65,9 @@ export function PublicBookingFlow({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ when: string; manageUrl: string; message: string } | null>(null);
+  const [done, setDone] = useState<{ when: string; manageUrl: string; message: string; intakeUrl: string | null } | null>(
+    null,
+  );
   const [copied, setCopied] = useState(false);
 
   const quote = useMemo(() => quoteVisit(studio.services, picks), [studio.services, picks]);
@@ -107,6 +115,14 @@ export function PublicBookingFlow({
           {quote.lines.map((line) => line.label).join(", ")} em {done.when}. Guarde o link para remarcar ou cancelar
           dentro do prazo.
         </p>
+        {done.intakeUrl ? (
+          <a
+            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-[40px] bg-primary px-4 font-semibold text-on-primary"
+            href={done.intakeUrl}
+          >
+            Preencher ficha agora
+          </a>
+        ) : null}
         <div className="mt-6 rounded-3xl border border-line bg-card p-4">
           <p className="text-sm leading-6 break-all">{done.manageUrl}</p>
           <button
@@ -120,7 +136,9 @@ export function PublicBookingFlow({
           </button>
         </div>
         <a
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-[40px] bg-primary px-4 font-semibold text-on-primary"
+          className={`mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-[40px] px-4 font-semibold ${
+            done.intakeUrl ? "border border-line bg-card text-text-primary" : "bg-primary text-on-primary"
+          }`}
           href={href}
           target="_blank"
           rel="noreferrer"
@@ -339,6 +357,14 @@ export function PublicBookingFlow({
               {formatDuration(quote.durationMinutes)} · {formatBRL(quote.priceCents)}
             </p>
           </div>
+          {selectionRecommendsPatch(studio.services, picks) ? (
+            <div className="mt-4 rounded-3xl border border-line bg-surface p-4" role="note">
+              <h2 className="font-sans text-xl font-bold tracking-tight">Importante</h2>
+              <p className="mt-2 text-sm leading-6">
+                Este procedimento recomenda teste de contato recente. O horário segue normalmente.
+              </p>
+            </div>
+          ) : null}
           {studio.importantNotes.trim() ? (
             <div className="mt-4 rounded-3xl border border-line bg-surface p-4">
               <h2 className="font-sans text-xl font-bold tracking-tight">Importante saber</h2>
@@ -443,6 +469,9 @@ export function PublicBookingFlow({
     setBusy(true);
     setError(null);
     const when = `${formatDayLabel(day)} às ${formatTime(slot)}`;
+    const intakeUrl = selectionRequiresAnamnesis(studio.services, picks)
+      ? intakeLink(window.location.origin, slug, intakeServiceSlug(studio.services, picks))
+      : null;
     const messageFor = (manageUrl: string) =>
       buildBookingConfirmation({
         businessName: studio.businessName,
@@ -453,11 +482,12 @@ export function PublicBookingFlow({
         durationLabel: formatDuration(quote.durationMinutes),
         policy: studio.cancellationPolicy,
         manageUrl,
+        intakeUrl: intakeUrl ?? undefined,
       });
     try {
       if (preview) {
         const manageUrl = manageBookingUrl(window.location.origin, slug, "a".repeat(48));
-        setDone({ when, manageUrl, message: messageFor(manageUrl) });
+        setDone({ when, manageUrl, message: messageFor(manageUrl), intakeUrl });
         return;
       }
       const supabase = createClient();
@@ -481,7 +511,7 @@ export function PublicBookingFlow({
         wrappedKeyB64: envelope.wrappedKeyB64,
       });
       const manageUrl = manageBookingUrl(window.location.origin, slug, created.manage_token);
-      setDone({ when, manageUrl, message: messageFor(manageUrl) });
+      setDone({ when, manageUrl, message: messageFor(manageUrl), intakeUrl });
     } catch (caught) {
       setError(humanizeError(caught));
     } finally {

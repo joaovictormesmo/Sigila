@@ -1,4 +1,5 @@
 import { asAnamnesis, type Anamnesis } from "@/lib/anamnesis";
+import { sanitizeSignature, type ClientSignature } from "@/lib/signature";
 
 /**
  * O que a cliente envia no link público, antes de existir cifra.
@@ -11,6 +12,8 @@ export type IntakeInput = {
   notes: string;
   anamnesis: Anamnesis;
   lgpd: boolean;
+  signature: unknown;
+  serviceSlug?: string;
 };
 
 export type SanitizedIntake = {
@@ -19,6 +22,8 @@ export type SanitizedIntake = {
   notes: string;
   anamnesis: Anamnesis;
   lgpd: true;
+  signature: ClientSignature & { serviceSlug?: string };
+  serviceSlug: string;
 };
 
 export type IntakeResult = { ok: true; value: SanitizedIntake } | { ok: false; error: string };
@@ -48,9 +53,29 @@ export function sanitizeIntake(input: IntakeInput): IntakeResult {
     return { ok: false, error: "Marque a ciência do atendimento para enviar." };
   }
 
+  const rawSignature =
+    input.signature && typeof input.signature === "object" ? (input.signature as Record<string, unknown>) : input.signature;
+  const signature = sanitizeSignature(
+    input.serviceSlug && rawSignature && typeof rawSignature === "object"
+      ? { ...rawSignature, serviceSlug: input.serviceSlug }
+      : rawSignature,
+    name,
+  );
+  if (!signature.ok) return signature;
+
   const anamnesis = asAnamnesis({ ...input.anamnesis, consentimento: true });
   return {
     ok: true,
-    value: { name, phone, notes, anamnesis, lgpd: true },
+    value: {
+      name,
+      phone,
+      notes,
+      anamnesis,
+      lgpd: true,
+      serviceSlug: signature.serviceSlug,
+      signature: signature.serviceSlug
+        ? { ...signature.value, serviceSlug: signature.serviceSlug }
+        : signature.value,
+    },
   };
 }

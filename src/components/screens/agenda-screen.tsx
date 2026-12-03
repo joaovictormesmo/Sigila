@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { SigilaLock } from "@/components/brand/sigila-lock";
 import { CountUp } from "@/components/motion/reveal";
+import { FichaAgendaNote } from "@/components/ficha-note";
 import { useToast } from "@/components/motion/toast";
 import { track } from "@/lib/analytics";
 import {
@@ -22,7 +23,8 @@ import {
   TextInput,
 } from "@/components/ui";
 import { APPOINTMENT_STATUS, PAYMENT_METHODS, type PaymentMethod } from "@/lib/constants";
-import { emptyClient, openClient, openContact, openNotes, type ClientSensitive } from "@/lib/crypto/records";
+import { FICHA_BADGE_LABEL, appointmentClinical, fichaStatus, intakeLink, samePhone, type FichaBadge } from "@/lib/clinical";
+import { emptyClient, latestSignedAnamnesis, openClient, openContact, openNotes, type ClientSensitive } from "@/lib/crypto/records";
 import { encryptJson } from "@/lib/crypto/vault";
 import {
   applyPaymentMethod,
@@ -33,13 +35,16 @@ import {
   listAppointments,
   listClients,
   listPayments,
+  listPendingIntakes,
   listServices,
   updateAppointment,
 } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
 import { formatBRL } from "@/lib/money";
+import { patchTestAlert, patchTestStatus } from "@/lib/patch-test";
+import { buildFichaRequest, buildWaMeLink } from "@/lib/whatsapp/sender";
 import { createClient } from "@/lib/supabase/client";
-import type { AppointmentItemRow, AppointmentRow, ClientRow, PaymentRow, ServiceRow } from "@/lib/types";
+import type { AppointmentItemRow, AppointmentRow, ClientRow, PaymentRow, PendingIntakeRow, ServiceRow } from "@/lib/types";
 import {
   addCalendarDays,
   formatDayLabel,
@@ -65,6 +70,22 @@ function itemLabel(rows: AppointmentItemRow[]): string {
   return rows.map((row) => row.name).join(" + ");
 }
 
+function clientForAppointment(
+  row: AppointmentRow,
+  phone: string,
+  openedClients: Map<string, ClientSensitive>,
+): ClientSensitive | null {
+  if (row.client_id) {
+    const linked = openedClients.get(row.client_id);
+    if (linked) return linked;
+  }
+  if (!phone) return null;
+  for (const client of openedClients.values()) {
+    if (samePhone(client.phone, phone)) return client;
+  }
+  return null;
+}
+
 export function AgendaScreen() {
   const { userId, vault, access, profile } = useApp();
   const toast = useToast();
@@ -77,6 +98,8 @@ export function AgendaScreen() {
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [items, setItems] = useState<AppointmentItemRow[]>([]);
+  const [pendingIntakes, setPendingIntakes] = useState<PendingIntakeRow[]>([]);
+  const [origin, setOrigin] = useState("");
   const [openedClients, setOpenedClients] = useState<Map<string, ClientSensitive>>(new Map());
   const [openedAppointments, setOpenedAppointments] = useState<Map<string, Opened>>(new Map());
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +107,10 @@ export function AgendaScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [closedDay, setClosedDay] = useState<string | null>(null);
   const today = todayInputValue();
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
@@ -120,6 +147,11 @@ export function AgendaScreen() {
         )) as AppointmentItemRow[];
         if (cancelled) return;
         setItems(nextItems);
+        try {
+          setPendingIntakes((await listPendingIntakes(supabase, userId)) as PendingIntakeRow[]);
+        } catch {
+          setPendingIntakes([]);
+        }
       } catch (caught) {
         if (!cancelled) setError(humanizeError(caught));
       } finally {
@@ -184,6 +216,43 @@ export function AgendaScreen() {
   }, [vault, clients, appointments]);
 
   const unlocked = vault.status === "unlocked" ? vault : null;
+
+  function fichaFor(row: AppointmentRow): { badge: FichaBadge | null; patchMessage: string | null; whatsAppHref: string | null } {
+    const rowItems = items.filter((item) => item.appointment_id === row.id);
+    const clinical = appointmentClinical(services, rowItems, row.service_id);
+    const opened = openedAppointments.get(row.id);
+    const client = unlocked ? clientForAppointment(row, opened?.phone ?? "", openedClients) : null;
+    const signedAt = client ? (latestSignedAnamnesis(client)?.signature.signedAt ?? null) : null;
+    const pendingMatch = Boolean(
+      unlocked && opened?.phone && pendingIntakes.some((intake) => samePhone(intake.phone, opened.phone)),
+    );
+    const badge = fichaStatus({
+      vaultUnlocked: Boolean(unlocked),
+      requires: clinical.requiresAnamnesis,
+      validadeMeses: clinical.validadeMeses,
+      signedAt,
+      pendingMatch,
+      appointmentStart: row.starts_at,
+    });
+    const readable = client && client.name !== "Não foi possível abrir" ? client : null;
+    const patchMessage =
+      unlocked && clinical.recommendsPatch && (readable || !client)
+        ? patchTestAlert(true, patchTestStatus(readable?.patchTests ?? [], today))
+        : null;
+    const fichaUrl = profile?.slug && origin ? intakeLink(origin, profile.slug) : "";
+    const whatsAppHref =
+      opened?.phone && fichaUrl
+        ? buildWaMeLink(
+            opened.phone,
+            buildFichaRequest({
+              clientName: opened.name,
+              businessName: profile?.business_name ?? "",
+              url: fichaUrl,
+            }),
+          )
+        : null;
+    return { badge, patchMessage, whatsAppHref };
+  }
 
   return (
     <div>
@@ -299,7 +368,9 @@ export function AgendaScreen() {
                   <p className="mt-1 text-sm text-text-faint">Nenhum horário.</p>
                 ) : (
                   <ul className="mt-2 grid gap-2">
-                    {rows.map((row) => (
+                    {rows.map((row) => {
+                      const note = fichaFor(row);
+                      return (
                       <li key={row.id}>
                         <button
                           type="button"
@@ -311,11 +382,15 @@ export function AgendaScreen() {
                         >
                           <span>
                             {formatTime(row.starts_at)} · {openedAppointments.get(row.id)?.name || "Ficha protegida"}
+                            {note.badge ? (
+                              <span className="mt-0.5 block text-xs text-ink-soft">{FICHA_BADGE_LABEL[note.badge]}</span>
+                            ) : null}
                           </span>
                           <span className="text-sm text-accent">Ver o dia</span>
                         </button>
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 )}
               </section>
@@ -328,6 +403,7 @@ export function AgendaScreen() {
             const service = services.find((item) => item.id === row.service_id);
             const opened = openedAppointments.get(row.id);
             const payment = payments.find((item) => item.appointment_id === row.id);
+            const note = fichaFor(row);
             return (
               <Card key={row.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -353,6 +429,7 @@ export function AgendaScreen() {
                     {unlocked && opened?.clientNote ? (
                       <p className="mt-1 text-sm text-ink-soft">Observação: {opened.clientNote}</p>
                     ) : null}
+                    <FichaAgendaNote badge={note.badge} patchMessage={note.patchMessage} whatsAppHref={note.whatsAppHref} />
                     {row.is_example ? (
                       <div className="mt-2">
                         <ExampleBadge />

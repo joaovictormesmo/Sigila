@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useApp } from "@/components/app-provider";
 import { useToast } from "@/components/motion/toast";
 import { AnamnesisSummary } from "@/components/anamnesis-fields";
+import { SignatureMark } from "@/components/signature-pad";
 import { Banner, Button, Card } from "@/components/ui";
 import { asAnamnesis, anamnesisSummary } from "@/lib/anamnesis";
-import { emptyClient } from "@/lib/crypto/records";
+import { vaultFromIntake } from "@/lib/crypto/records";
+import { asSignature } from "@/lib/signature";
 import { encryptJson } from "@/lib/crypto/vault";
 import { deletePendingIntake, insertClient, listPendingIntakes } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
@@ -161,14 +163,16 @@ export function PendingIntakes({
           {rows.map((row) => {
             const anamnesis = asAnamnesis(row.anamnesis);
             const lines = anamnesisSummary(anamnesis);
+            const signed = asSignature(row.signature);
             return (
               <li key={row.id} className="rounded-2xl border border-border p-3">
                 <p className="font-medium">{row.name}</p>
                 <p className="text-sm text-ink-soft">
                   {row.phone || "Sem WhatsApp"} · {formatDateTime(row.created_at)}
                 </p>
-                <div className="mt-3">
+                <div className="mt-3 grid gap-3">
                   <AnamnesisSummary lines={lines} notes={row.notes} />
+                  {signed ? <SignatureMark signature={signed.signature} /> : null}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
@@ -187,13 +191,14 @@ export function PendingIntakes({
                       try {
                         const supabase = createClient();
                         if (!supabase) return;
-                        const sensitive = {
-                          ...emptyClient(),
+                        const sensitive = vaultFromIntake({
                           name: row.name,
                           phone: row.phone,
                           notes: row.notes,
                           anamnesis,
-                        };
+                          signature: row.signature,
+                          entryId: row.id,
+                        });
                         const cipher = await encryptJson(vault.aesKey, sensitive);
                         await insertClient(supabase, {
                           professionalId: userId,

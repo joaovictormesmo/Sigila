@@ -25,6 +25,9 @@ export type PublicService = {
   bufferMinutes: number;
   publicSlug: string | null;
   sortOrder: number;
+  exigeAnamnese: boolean;
+  validadeAnamneseMeses: number | null;
+  recomendaTesteContato: boolean;
   variants: PublicVariant[];
   addons: PublicAddon[];
 };

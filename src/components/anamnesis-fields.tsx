@@ -48,11 +48,13 @@ export function AnamnesisFields({
   onChange,
   disabled,
   consentLabel,
+  hideConsent = false,
 }: {
   value: Anamnesis;
   onChange: (next: Anamnesis) => void;
   disabled?: boolean;
   consentLabel: string;
+  hideConsent?: boolean;
 }) {
   return (
     <fieldset className="grid min-w-0 gap-3 border-0 p-0" disabled={disabled}>
@@ -119,16 +121,18 @@ export function AnamnesisFields({
           ))}
         </div>
       </div>
-      <label className="flex min-h-11 items-start gap-3 rounded-2xl border border-border bg-well p-3 text-sm leading-6">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={value.consentimento}
-          disabled={disabled}
-          onChange={(event) => onChange({ ...value, consentimento: event.target.checked })}
-        />
-        <span>{consentLabel}</span>
-      </label>
+      {hideConsent ? null : (
+        <label className="flex min-h-11 items-start gap-3 rounded-2xl border border-border bg-well p-3 text-sm leading-6">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={value.consentimento}
+            disabled={disabled}
+            onChange={(event) => onChange({ ...value, consentimento: event.target.checked })}
+          />
+          <span>{consentLabel}</span>
+        </label>
+      )}
     </fieldset>
   );
 }

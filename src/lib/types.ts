@@ -38,6 +38,9 @@ export type ServiceRow = {
   sort_order: number;
   buffer_minutes: number;
   public_slug: string | null;
+  exige_anamnese: boolean;
+  validade_anamnese_meses: number | null;
+  recomenda_teste_contato: boolean;
 };
 
 export type ServiceVariantRow = {
@@ -88,6 +91,7 @@ export type PendingIntakeRow = {
   phone: string;
   notes: string;
   anamnesis: unknown;
+  signature?: unknown;
   created_at: string;
   expires_at: string;
 };
