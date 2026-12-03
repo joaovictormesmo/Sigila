@@ -6,6 +6,7 @@ import {
   DEFAULT_CANCELLATION_POLICY,
   DEFAULT_CLIENT_NOTES,
 } from "@/lib/booking/policy";
+import { coerceValidadeMeses } from "@/lib/clinical";
 import type { PublicAddon, PublicService, PublicVariant } from "@/lib/booking/selection";
 
 export type PublicStudio = {
@@ -122,6 +123,9 @@ export function parsePublicStudio(data: unknown): PublicStudio | null {
           bufferMinutes: coerceBuffer(service.buffer_minutes),
           publicSlug: typeof service.public_slug === "string" ? service.public_slug : null,
           sortOrder: Number(service.sort_order) || 0,
+          exigeAnamnese: service.exige_anamnese === true,
+          validadeAnamneseMeses: coerceValidadeMeses(service.validade_anamnese_meses),
+          recomendaTesteContato: service.recomenda_teste_contato === true,
           variants: variantsOf(service.variants),
           addons: addonsOf(service.addons),
         };

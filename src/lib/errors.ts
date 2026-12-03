@@ -19,6 +19,7 @@ export function humanizeError(error: unknown): string {
     [/servico_invalido/i, "Esse serviço não está mais disponível."],
     [/profissional_indisponivel/i, "Este link de agendamento não está disponível."],
     [/contato_invalido/i, "Não foi possível guardar o contato. Tente de novo."],
+    [/assinatura_invalida/i, "A assinatura precisa do nome completo e de um traço no quadro."],
     [/consentimento_obrigatorio/i, "Marque a ciência e o aviso de privacidade para enviar."],
     [/cadastro_invalido/i, "Confira o nome e o WhatsApp. O cadastro não foi enviado."],
     [/estudio_indisponivel/i, "Este link de ficha não está disponível."],

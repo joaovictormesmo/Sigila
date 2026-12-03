@@ -5,10 +5,12 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
 import { AnamnesisFields } from "@/components/anamnesis-fields";
 import { IntakeShare, PendingIntakes } from "@/components/intake-tools";
+import { SignatureHandoff, SignatureMark } from "@/components/signature-pad";
 import { useToast } from "@/components/motion/toast";
 import { canCreateClient, clientMode } from "@/lib/plans/access";
 import { Banner, Button, Card, EmptyState, ExampleBadge, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
-import { emptyClient, openClient, type ClientSensitive } from "@/lib/crypto/records";
+import { appendSignedAnamnesis, emptyClient, openClient, type ClientSensitive } from "@/lib/crypto/records";
+import { sanitizeSignature, type ClientSignature, type SignatureDraft } from "@/lib/signature";
 import { encryptJson } from "@/lib/crypto/vault";
 import { insertClient, listClients } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
@@ -23,6 +25,10 @@ export function ClientsScreen() {
   const [opened, setOpened] = useState<Map<string, ClientSensitive>>(new Map());
   const [query, setQuery] = useState("");
   const [form, setForm] = useState(emptyClient());
+  const [handoff, setHandoff] = useState(false);
+  const [signerName, setSignerName] = useState("");
+  const [draftSignature, setDraftSignature] = useState<SignatureDraft | null>(null);
+  const [stamped, setStamped] = useState<ClientSignature | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -172,18 +178,37 @@ export function ClientsScreen() {
                 setError("O plano Grátis guarda até 30 clientes. Os que já existem continuam só leitura. Veja os planos para cadastrar mais.");
                 return;
               }
+              if (!stamped) {
+                setError("Entregue o celular para a cliente assinar antes de guardar.");
+                return;
+              }
               setBusy(true);
               setError(null);
               try {
                 const supabase = createClient();
                 if (!supabase) return;
-                const cipher = await encryptJson(vault.aesKey, form);
+                const cipher = await encryptJson(
+                  vault.aesKey,
+                  appendSignedAnamnesis(
+                    { ...form, name: stamped.signerName, anamnesis: { ...form.anamnesis, consentimento: true } },
+                    {
+                      id: crypto.randomUUID(),
+                      anamnesis: { ...form.anamnesis, consentimento: true },
+                      notes: form.notes,
+                      serviceSlug: "",
+                      signature: stamped,
+                    },
+                  ),
+                );
                 await insertClient(supabase, {
                   professionalId: userId,
                   ciphertextB64: cipher.ciphertextB64,
                   ivB64: cipher.ivB64,
                 });
                 setForm(emptyClient());
+                setStamped(null);
+                setDraftSignature(null);
+                setSignerName("");
                 setReloadKey((value) => value + 1);
                 toast("Ficha cifrada neste aparelho.");
               } catch (caught) {
@@ -209,9 +234,26 @@ export function ClientsScreen() {
             <AnamnesisFields
               value={form.anamnesis}
               disabled={!unlocked}
+              hideConsent
               consentLabel="A cliente está ciente e autoriza o registro desta ficha para o atendimento."
-              onChange={(anamnesis) => setForm({ ...form, anamnesis })}
+              onChange={(anamnesis) => {
+                setStamped(null);
+                setForm({ ...form, anamnesis });
+              }}
             />
+            {stamped ? <SignatureMark signature={stamped} /> : null}
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!unlocked}
+              onClick={() => {
+                setSignerName(form.name);
+                setDraftSignature(null);
+                setHandoff(true);
+              }}
+            >
+              Entregar para a cliente assinar
+            </Button>
             <Field label="Observações adicionais">
               <TextArea disabled={!unlocked} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
             </Field>
@@ -221,6 +263,32 @@ export function ClientsScreen() {
           </form>
         </Card>
       </div>
+      <SignatureHandoff
+        open={handoff}
+        signerName={signerName}
+        onSignerName={setSignerName}
+        consent={form.anamnesis.consentimento}
+        onConsent={(value) => setForm({ ...form, anamnesis: { ...form.anamnesis, consentimento: value } })}
+        consentLabel="A cliente está ciente e autoriza o registro desta ficha para o atendimento."
+        onDraft={setDraftSignature}
+        ready={Boolean(draftSignature && form.anamnesis.consentimento && signerName.trim().length >= 2)}
+        onClose={() => setHandoff(false)}
+        onDone={() => {
+          if (!draftSignature) return;
+          const parsed = sanitizeSignature(
+            { ...draftSignature, signerName, signedAt: new Date().toISOString() },
+            signerName,
+          );
+          if (!parsed.ok || !form.anamnesis.consentimento) {
+            setError(parsed.ok ? "Marque a ciência antes de devolver o celular." : parsed.error);
+            return;
+          }
+          setForm({ ...form, name: parsed.value.signerName });
+          setStamped(parsed.value);
+          setHandoff(false);
+          setError(null);
+        }}
+      />
     </div>
   );
 }

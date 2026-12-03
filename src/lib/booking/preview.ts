@@ -15,6 +15,9 @@ export function previewStudio(): PublicStudio {
     bufferMinutes: preset.bufferMinutes,
     publicSlug: preset.id,
     sortOrder: index * 10,
+    exigeAnamnese: preset.exigeAnamnese,
+    validadeAnamneseMeses: preset.validadeAnamneseMeses,
+    recomendaTesteContato: preset.recomendaTesteContato,
     variants: preset.variants.map((variant, variantIndex) => ({
       id: `${preset.id}-${variantIndex}`,
       name: variant.name,

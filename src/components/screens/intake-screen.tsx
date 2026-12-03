@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnamnesisFields } from "@/components/anamnesis-fields";
 import { Logo } from "@/components/logo";
+import { SignatureCapture } from "@/components/signature-pad";
 import { Banner, Button, Field, Skeleton, TextArea, TextInput } from "@/components/ui";
 import { emptyAnamnesis, type Anamnesis } from "@/lib/anamnesis";
+import type { SignatureDraft } from "@/lib/signature";
 import { professionLabel } from "@/lib/constants";
 import { fetchPublicIntakeStudio, submitPublicIntake } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
@@ -29,6 +31,10 @@ export function IntakeScreen({ slug }: { slug: string }) {
   const [lgpd, setLgpd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [serviceSlug, setServiceSlug] = useState("");
+  const [signerName, setSignerName] = useState("");
+  const [signerTouched, setSignerTouched] = useState(false);
+  const [signature, setSignature] = useState<SignatureDraft | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -55,6 +61,15 @@ export function IntakeScreen({ slug }: { slug: string }) {
       cancelled = true;
     };
   }, [slug]);
+
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("servico") ?? "";
+    if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) setServiceSlug(value);
+  }, []);
+
+  useEffect(() => {
+    if (!signerTouched) setSignerName(name);
+  }, [name, signerTouched]);
 
   if (error && !studio) {
     return (
@@ -109,11 +124,24 @@ export function IntakeScreen({ slug }: { slug: string }) {
       <p className="mt-3 text-base leading-7 text-ink-soft">
         Preencha antes de chegar. Não pedimos e-mail. Leva um minuto.
       </p>
+      {serviceSlug ? (
+        <p className="mt-3 text-sm font-medium">Ficha para {serviceSlug.replace(/-/g, " ")}.</p>
+      ) : null}
       <form
         className="mt-6 grid gap-4"
         onSubmit={async (event) => {
           event.preventDefault();
-          const parsed = sanitizeIntake({ name, phone, notes, anamnesis, lgpd });
+          const parsed = sanitizeIntake({
+            name: signerName || name,
+            phone,
+            notes,
+            anamnesis,
+            lgpd,
+            serviceSlug,
+            signature: signature
+              ? { ...signature, signerName, signedAt: new Date().toISOString() }
+              : null,
+          });
           if (!parsed.ok) {
             setError(parsed.error);
             return;
@@ -150,7 +178,10 @@ export function IntakeScreen({ slug }: { slug: string }) {
             autoComplete="name"
             value={name}
             maxLength={80}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (!signerTouched) setSignerName(event.target.value);
+            }}
           />
         </Field>
         <Field label="WhatsApp" hint="Com DDD. Só o estúdio usa este número.">
@@ -168,7 +199,20 @@ export function IntakeScreen({ slug }: { slug: string }) {
         <AnamnesisFields
           value={anamnesis}
           onChange={setAnamnesis}
+          hideConsent
           consentLabel="Estou ciente e autorizo o registro destas informações para o meu atendimento."
+        />
+        <SignatureCapture
+          signerName={signerName}
+          onSignerName={(value) => {
+            setSignerTouched(true);
+            setSignerName(value);
+            setName(value);
+          }}
+          consent={anamnesis.consentimento}
+          onConsent={(value) => setAnamnesis({ ...anamnesis, consentimento: value })}
+          consentLabel="Estou ciente e autorizo o registro destas informações para o meu atendimento."
+          onDraft={setSignature}
         />
         <Field label="Observações adicionais">
           <TextArea value={notes} maxLength={2000} onChange={(event) => setNotes(event.target.value)} />

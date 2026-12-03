@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import { SERVICE_CATEGORIES } from "@/lib/booking/categories";
 import { BUFFER_CHOICES, coerceBuffer } from "@/lib/booking/policy";
+import { ANAMNESIS_VALIDITY_CHOICES, coerceValidadeMeses } from "@/lib/clinical";
 import { reorderIds, servicePublicUrl } from "@/lib/booking/selection";
 import {
   deleteService,
@@ -50,6 +51,9 @@ type Draft = {
   buffer: string;
   active: boolean;
   slug: string;
+  exigeAnamnese: boolean;
+  validadeMeses: string;
+  recomendaTeste: boolean;
   variants: OptionDraft[];
   addons: AddonDraft[];
 };
@@ -65,6 +69,9 @@ const emptyDraft = (): Draft => ({
   buffer: "0",
   active: true,
   slug: "",
+  exigeAnamnese: false,
+  validadeMeses: "",
+  recomendaTeste: false,
   variants: [],
   addons: [],
 });
@@ -80,10 +87,13 @@ function normalizeService(row: ServiceRow): ServiceRow {
     sort_order: row.sort_order ?? 0,
     buffer_minutes: row.buffer_minutes ?? 0,
     public_slug: row.public_slug ?? null,
+    exige_anamnese: row.exige_anamnese === true,
+    validade_anamnese_meses: coerceValidadeMeses(row.validade_anamnese_meses),
+    recomenda_teste_contato: row.recomenda_teste_contato === true,
   };
 }
 
-export function ServicesScreen({ preview = false }: { preview?: boolean }) {
+export function ServicesScreen({ preview = false, initialEditId = null }: { preview?: boolean; initialEditId?: string | null }) {
   const app = useOptionalApp();
   const userId = preview ? "preview" : (app?.userId ?? null);
   const profile = preview ? { slug: "estudio-ana" } : app?.profile;
@@ -102,6 +112,15 @@ export function ServicesScreen({ preview = false }: { preview?: boolean }) {
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
+
+  useEffect(() => {
+    if (!initialEditId) return;
+    const row = rows.find((item) => item.id === initialEditId || item.public_slug === initialEditId);
+    if (!row) return;
+    setDraft(draftFrom(row, variants.filter((item) => item.service_id === row.id), addons.filter((item) => item.service_id === row.id)));
+    // Abre o editor uma vez na prévia. Não reabre se a pessoa fechar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialEditId]);
 
   async function reload() {
     if (!userId) return;
@@ -230,6 +249,20 @@ export function ServicesScreen({ preview = false }: { preview?: boolean }) {
                           {extras.length > 0 ? (
                             <p className="mt-1 text-sm text-ink-soft">
                               Extras: {extras.map((item) => `${item.name} +${item.extra_minutes} min`).join(" · ")}
+                            </p>
+                          ) : null}
+                          {row.exige_anamnese || row.recomenda_teste_contato ? (
+                            <p className="mt-1 text-xs text-ink-soft">
+                              {[
+                                row.exige_anamnese
+                                  ? row.validade_anamnese_meses
+                                    ? `Pede ficha · ${row.validade_anamnese_meses} meses`
+                                    : "Pede ficha a cada visita"
+                                  : null,
+                                row.recomenda_teste_contato ? "Teste de contato" : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
                             </p>
                           ) : null}
                         </div>
@@ -408,6 +441,9 @@ export function ServicesScreen({ preview = false }: { preview?: boolean }) {
             sort_order: draft.id ? (current.find((row) => row.id === draft.id)?.sort_order ?? 0) : nextSort(current),
             buffer_minutes: buffer,
             public_slug: slug || null,
+            exige_anamnese: draft.exigeAnamnese,
+            validade_anamnese_meses: draft.exigeAnamnese ? coerceValidadeMeses(draft.validadeMeses) : null,
+            recomenda_teste_contato: draft.recomendaTeste,
           };
           return draft.id ? current.map((row) => (row.id === draft.id ? nextRow : row)) : [...current, nextRow];
         });
@@ -453,6 +489,9 @@ export function ServicesScreen({ preview = false }: { preview?: boolean }) {
         bufferMinutes: buffer,
         publicSlug: slug || null,
         sortOrder: draft.id ? rows.find((row) => row.id === draft.id)?.sort_order ?? 0 : nextSort(rows),
+        exigeAnamnese: draft.exigeAnamnese,
+        validadeAnamneseMeses: draft.exigeAnamnese ? coerceValidadeMeses(draft.validadeMeses) : null,
+        recomendaTesteContato: draft.recomendaTeste,
       });
       await replaceServiceOptions(supabase, {
         professionalId: userId,
@@ -511,6 +550,9 @@ function previewCatalog(): { rows: ServiceRow[]; variants: ServiceVariantRow[]; 
       sort_order: service.sortOrder,
       buffer_minutes: service.bufferMinutes,
       public_slug: service.publicSlug,
+      exige_anamnese: service.exigeAnamnese,
+      validade_anamnese_meses: service.validadeAnamneseMeses,
+      recomenda_teste_contato: service.recomendaTesteContato,
     })),
     variants: studio.services.flatMap((service) =>
       service.variants.map((variant) => ({
@@ -550,6 +592,9 @@ function draftFrom(row: ServiceRow, variants: ServiceVariantRow[], addons: Servi
     buffer: String(row.buffer_minutes ?? 0),
     active: row.active,
     slug: row.public_slug ?? "",
+    exigeAnamnese: row.exige_anamnese === true,
+    validadeMeses: row.validade_anamnese_meses ? String(row.validade_anamnese_meses) : "",
+    recomendaTeste: row.recomenda_teste_contato === true,
     variants: variants.map((item) => ({
       name: item.name,
       price: centsToField(item.price_cents),
@@ -608,7 +653,7 @@ function ServiceEditor({
               />
             </Field>
           ) : null}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-start gap-3">
             <Field label="Duração (min)">
               <TextInput
                 required
@@ -645,6 +690,31 @@ function ServiceEditor({
                 onChange={(event) => onChange({ ...draft, material: event.target.value })}
               />
             </Field>
+          </div>
+          <div className="grid gap-2">
+            <Switch
+              pressed={draft.exigeAnamnese}
+              label="Pede ficha"
+              hint="Depois da reserva, a cliente vê o caminho para preencher. O horário não trava."
+              onClick={() => onChange({ ...draft, exigeAnamnese: !draft.exigeAnamnese })}
+            />
+            {draft.exigeAnamnese ? (
+              <Field label="Validade da ficha">
+                <Select value={draft.validadeMeses} onChange={(event) => onChange({ ...draft, validadeMeses: event.target.value })}>
+                  {ANAMNESIS_VALIDITY_CHOICES.map((choice) => (
+                    <option key={choice.label} value={choice.value}>
+                      {choice.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : null}
+            <Switch
+              pressed={draft.recomendaTeste}
+              label="Recomenda teste de contato"
+              hint="Aviso no passo 3. O resultado fica só no cofre da cliente."
+              onClick={() => onChange({ ...draft, recomendaTeste: !draft.recomendaTeste })}
+            />
           </div>
           <Field label="Link do serviço" hint="Vai no fim do endereço, para mandar no Instagram ou no WhatsApp.">
             <TextInput
@@ -694,6 +764,40 @@ function ServiceEditor({
         </form>
       ) : null}
     </Modal>
+  );
+}
+
+function Switch({
+  pressed,
+  label,
+  hint,
+  onClick,
+}: {
+  pressed: boolean;
+  label: string;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={pressed}
+      onClick={onClick}
+      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-2 text-left"
+    >
+      <span>
+        <span className="block text-sm font-medium">{label}</span>
+        <span className="block text-xs leading-5 text-ink-soft">{hint}</span>
+      </span>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full ${pressed ? "bg-primary" : "bg-border-strong"}`} aria-hidden="true">
+        <span
+          className={`absolute top-0.5 h-6 w-6 rounded-full shadow-sm ${
+            pressed ? "left-5 bg-on-primary" : "left-0.5 bg-text-primary"
+          }`}
+        />
+      </span>
+    </button>
   );
 }
 

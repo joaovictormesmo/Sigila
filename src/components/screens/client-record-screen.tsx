@@ -8,9 +8,20 @@ import { useToast } from "@/components/motion/toast";
 import { TrialBanner } from "@/components/plan/gates";
 import { clientMode } from "@/lib/plans/access";
 import { AnamnesisFields, AnamnesisSummary } from "@/components/anamnesis-fields";
+import { PatchTestSection } from "@/components/patch-test-section";
+import { SignatureHandoff, SignatureMark } from "@/components/signature-pad";
 import { Banner, Button, Card, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
 import { anamnesisSummary } from "@/lib/anamnesis";
-import { asClientSensitive, emptyClient, openClient, type ClientSensitive, type PhotoMeta } from "@/lib/crypto/records";
+import {
+  appendSignedAnamnesis,
+  asClientSensitive,
+  emptyClient,
+  openClient,
+  type ClientSensitive,
+  type PhotoMeta,
+  type SignedAnamnesis,
+} from "@/lib/crypto/records";
+import { sanitizeSignature, type ClientSignature, type SignatureDraft } from "@/lib/signature";
 import { decryptBytes, decryptJson, encryptBytes, encryptJson } from "@/lib/crypto/vault";
 import {
   deleteClient,
@@ -24,7 +35,7 @@ import { humanizeError } from "@/lib/errors";
 import { formatBRL } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
 import type { AppointmentRow, PhotoRow } from "@/lib/types";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, todayInputValue } from "@/lib/time";
 import { useRouter } from "next/navigation";
 
 /** Cópia com ArrayBuffer próprio. O TypeScript não aceita todo Uint8Array dentro de Blob. */
@@ -49,6 +60,11 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
   const [busy, setBusy] = useState(false);
   const [lockOpen, setLockOpen] = useState(true);
   const [emailOnFile, setEmailOnFile] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [handoff, setHandoff] = useState(false);
+  const [signerName, setSignerName] = useState("");
+  const [draftSignature, setDraftSignature] = useState<SignatureDraft | null>(null);
+  const [stamped, setStamped] = useState<ClientSignature | null>(null);
 
   useEffect(() => {
     return () => {
@@ -154,8 +170,27 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
               try {
                 const supabase = createClient();
                 if (!supabase) return;
-                const cipher = await encryptJson(vault.aesKey, form);
+                const signing = drafting || form.anamnesisHistory.length === 0;
+                if (drafting && !stamped) {
+                  setError("Peça a assinatura da cliente antes de guardar a nova anamnese.");
+                  setBusy(false);
+                  return;
+                }
+                const next =
+                  signing && stamped
+                    ? appendSignedAnamnesis(form, {
+                        id: crypto.randomUUID(),
+                        anamnesis: { ...form.anamnesis, consentimento: true },
+                        notes: form.notes,
+                        serviceSlug: "",
+                        signature: stamped,
+                      })
+                    : form;
+                const cipher = await encryptJson(vault.aesKey, next);
                 await updateClientCipher(supabase, clientId, cipher.ciphertextB64, cipher.ivB64);
+                setForm(next);
+                setDrafting(false);
+                setStamped(null);
                 setLockOpen(false);
                 toast("Ficha cifrada neste aparelho.");
                 window.setTimeout(() => setLockOpen(true), 1200);
@@ -177,11 +212,74 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
                 <TextInput value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
               </Field>
             ) : null}
-            <AnamnesisSummary lines={anamnesisSummary(form.anamnesis)} />
-            <AnamnesisFields
-              value={form.anamnesis}
-              consentLabel="A cliente está ciente e autoriza o registro desta ficha para o atendimento."
-              onChange={(anamnesis) => setForm({ ...form, anamnesis })}
+            {form.anamnesisHistory.length > 0 && !drafting ? (
+              <SignedHistory
+                entries={form.anamnesisHistory}
+                onNew={() => {
+                  const latest = form.anamnesisHistory[form.anamnesisHistory.length - 1];
+                  setForm({
+                    ...form,
+                    anamnesis: latest ? asClientSensitive({ anamnesis: latest.anamnesis }).anamnesis : form.anamnesis,
+                  });
+                  setStamped(null);
+                  setDrafting(true);
+                }}
+              />
+            ) : (
+              <>
+                {drafting ? (
+                  <p className="text-sm leading-6 text-ink-soft">
+                    A versão assinada continua no histórico. Ajuste só o que mudou e peça a assinatura de novo.
+                  </p>
+                ) : (
+                  <AnamnesisSummary lines={anamnesisSummary(form.anamnesis)} />
+                )}
+                <AnamnesisFields
+                  value={form.anamnesis}
+                  hideConsent
+                  consentLabel="A cliente está ciente e autoriza o registro desta ficha para o atendimento."
+                  onChange={(anamnesis) => {
+                    setStamped(null);
+                    setForm({ ...form, anamnesis });
+                  }}
+                />
+                {stamped ? <SignatureMark signature={stamped} /> : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setSignerName(form.name);
+                      setDraftSignature(null);
+                      setHandoff(true);
+                    }}
+                  >
+                    Entregar para a cliente assinar
+                  </Button>
+                  {drafting ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        const latest = form.anamnesisHistory[form.anamnesisHistory.length - 1];
+                        setForm({
+                          ...form,
+                          anamnesis: latest ? asClientSensitive({ anamnesis: latest.anamnesis }).anamnesis : form.anamnesis,
+                        });
+                        setDrafting(false);
+                        setStamped(null);
+                      }}
+                    >
+                      Cancelar
+                    </Button>
+                  ) : null}
+                </div>
+              </>
+            )}
+            <PatchTestSection
+              tests={form.patchTests}
+              today={todayInputValue()}
+              onChange={(patchTests) => setForm({ ...form, patchTests })}
             />
             <Field label="Observações adicionais">
               <TextArea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
@@ -351,6 +449,70 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
           </Card>
         </div>
       </div>
+      <SignatureHandoff
+        open={handoff}
+        signerName={signerName}
+        onSignerName={setSignerName}
+        consent={form.anamnesis.consentimento}
+        onConsent={(value) => setForm({ ...form, anamnesis: { ...form.anamnesis, consentimento: value } })}
+        consentLabel="A cliente está ciente e autoriza o registro desta ficha para o atendimento."
+        onDraft={setDraftSignature}
+        ready={Boolean(draftSignature && form.anamnesis.consentimento && signerName.trim().length >= 2)}
+        onClose={() => setHandoff(false)}
+        onDone={() => {
+          if (!draftSignature) return;
+          const parsed = sanitizeSignature(
+            { ...draftSignature, signerName, signedAt: new Date().toISOString() },
+            signerName,
+          );
+          if (!parsed.ok || !form.anamnesis.consentimento) {
+            setError(parsed.ok ? "Marque a ciência antes de devolver o celular." : parsed.error);
+            return;
+          }
+          setForm({ ...form, name: parsed.value.signerName, anamnesis: { ...form.anamnesis, consentimento: true } });
+          setStamped(parsed.value);
+          setHandoff(false);
+          setError(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function SignedHistory({ entries, onNew }: { entries: SignedAnamnesis[]; onNew: () => void }) {
+  const latest = entries[entries.length - 1];
+  const older = entries.slice(0, -1).reverse();
+  if (!latest) return null;
+  return (
+    <div className="grid gap-3">
+      <div className="rounded-3xl border border-line p-4">
+        <p className="text-xs font-medium uppercase tracking-[0.16em] text-clay-deep">Anamnese assinada</p>
+        <div className="mt-3">
+          <AnamnesisSummary lines={anamnesisSummary(latest.anamnesis)} notes={latest.notes} />
+        </div>
+        <div className="mt-3">
+          <SignatureMark signature={latest.signature} />
+        </div>
+        <p className="mt-2 text-xs leading-5 text-ink-soft">Esta versão fica como foi assinada.</p>
+      </div>
+      {older.length > 0 ? (
+        <details className="rounded-2xl border border-line p-3">
+          <summary className="min-h-11 cursor-pointer text-sm font-semibold">Anamneses anteriores ({older.length})</summary>
+          <div className="mt-3 grid gap-3">
+            {older.map((entry) => (
+              <div key={entry.id} className="rounded-2xl border border-line p-3">
+                <AnamnesisSummary lines={anamnesisSummary(entry.anamnesis)} notes={entry.notes} />
+                <div className="mt-3">
+                  <SignatureMark signature={entry.signature} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
+      ) : null}
+      <Button type="button" variant="secondary" onClick={onNew}>
+        Nova anamnese
+      </Button>
     </div>
   );
 }

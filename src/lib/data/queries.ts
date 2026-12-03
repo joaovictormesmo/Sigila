@@ -64,6 +64,9 @@ export async function saveService(
     bufferMinutes?: number;
     publicSlug?: string | null;
     sortOrder?: number;
+    exigeAnamnese?: boolean;
+    validadeAnamneseMeses?: number | null;
+    recomendaTesteContato?: boolean;
   },
 ) {
   const payload = {
@@ -77,6 +80,9 @@ export async function saveService(
     ...(input.bufferMinutes !== undefined ? { buffer_minutes: input.bufferMinutes } : {}),
     ...(input.publicSlug !== undefined ? { public_slug: input.publicSlug } : {}),
     ...(input.sortOrder !== undefined ? { sort_order: input.sortOrder } : {}),
+    ...(input.exigeAnamnese !== undefined ? { exige_anamnese: input.exigeAnamnese } : {}),
+    ...(input.validadeAnamneseMeses !== undefined ? { validade_anamnese_meses: input.validadeAnamneseMeses } : {}),
+    ...(input.recomendaTesteContato !== undefined ? { recomenda_teste_contato: input.recomendaTesteContato } : {}),
   };
   if (input.id) {
     return unwrap(
@@ -540,6 +546,9 @@ export async function insertServicePresets(
           buffer_minutes: preset.bufferMinutes,
           public_slug: preset.id,
           sort_order: presetSortOrder(preset.id),
+          exige_anamnese: preset.exigeAnamnese,
+          validade_anamnese_meses: preset.validadeAnamneseMeses,
+          recomenda_teste_contato: preset.recomendaTesteContato,
         })),
       )
       .select("*"),
@@ -636,14 +645,23 @@ export async function updateServiceOrder(
 }
 
 export async function listPendingIntakes(supabase: SupabaseClient, userId: string) {
-  return unwrap(
-    await supabase
-      .from("pending_intakes")
-      .select("id, name, phone, notes, anamnesis, created_at, expires_at")
-      .eq("professional_id", userId)
-      .gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false }),
-  );
+  const withSignature = await supabase
+    .from("pending_intakes")
+    .select("id, name, phone, notes, anamnesis, signature, created_at, expires_at")
+    .eq("professional_id", userId)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false });
+  if (withSignature.error && /signature|schema cache|does not exist/i.test(withSignature.error.message)) {
+    return unwrap(
+      await supabase
+        .from("pending_intakes")
+        .select("id, name, phone, notes, anamnesis, created_at, expires_at")
+        .eq("professional_id", userId)
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false }),
+    );
+  }
+  return unwrap(withSignature);
 }
 
 export async function deletePendingIntake(supabase: SupabaseClient, id: string) {
@@ -657,7 +675,15 @@ export async function fetchPublicIntakeStudio(supabase: SupabaseClient, slug: st
 export async function submitPublicIntake(
   supabase: SupabaseClient,
   slug: string,
-  payload: { name: string; phone: string; notes: string; anamnesis: unknown; lgpd: true },
+  payload: {
+    name: string;
+    phone: string;
+    notes: string;
+    anamnesis: unknown;
+    lgpd: true;
+    signature: unknown;
+    serviceSlug?: string;
+  },
 ) {
   return unwrap(
     await supabase.rpc("submit_public_intake", {

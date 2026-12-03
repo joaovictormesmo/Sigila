@@ -28,6 +28,11 @@ export type ServicePreset = {
   priceCents: number;
   materialCostCents: number;
   bufferMinutes: BufferMinutes;
+  /** Procedimento invasivo pede ficha. Design simples fica opcional. */
+  exigeAnamnese: boolean;
+  /** null = a cada visita. Não reescreve serviço que a profissional já salvou. */
+  validadeAnamneseMeses: number | null;
+  recomendaTesteContato: boolean;
   variants: readonly ServicePresetVariant[];
   addons: readonly ServicePresetAddon[];
 };
@@ -41,6 +46,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 4500,
     materialCostCents: 0,
     bufferMinutes: 10,
+    exigeAnamnese: false,
+    validadeAnamneseMeses: null,
+    recomendaTesteContato: false,
     variants: [
       { name: "Simples", durationMinutes: 40, priceCents: 4500 },
       { name: "Com henna", durationMinutes: 50, priceCents: 7000 },
@@ -55,6 +63,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 45000,
     materialCostCents: 2500,
     bufferMinutes: 20,
+    exigeAnamnese: true,
+    validadeAnamneseMeses: 12,
+    recomendaTesteContato: true,
     variants: [
       { name: "Fio a fio", durationMinutes: 150, priceCents: 52000 },
       { name: "Shadow", durationMinutes: 120, priceCents: 45000 },
@@ -69,6 +80,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 48000,
     materialCostCents: 2500,
     bufferMinutes: 20,
+    exigeAnamnese: true,
+    validadeAnamneseMeses: 12,
+    recomendaTesteContato: true,
     variants: [],
     addons: [],
   },
@@ -80,6 +94,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 38000,
     materialCostCents: 2000,
     bufferMinutes: 15,
+    exigeAnamnese: true,
+    validadeAnamneseMeses: 12,
+    recomendaTesteContato: true,
     variants: [],
     addons: [{ name: "Hidratação labial", priceCents: 3000, extraMinutes: 10 }],
   },
@@ -91,6 +108,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 13000,
     materialCostCents: 800,
     bufferMinutes: 10,
+    exigeAnamnese: false,
+    validadeAnamneseMeses: null,
+    recomendaTesteContato: false,
     variants: [],
     addons: [],
   },
@@ -102,6 +122,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 14000,
     materialCostCents: 800,
     bufferMinutes: 15,
+    exigeAnamnese: false,
+    validadeAnamneseMeses: null,
+    recomendaTesteContato: false,
     variants: [],
     addons: [],
   },
@@ -113,6 +136,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 18000,
     materialCostCents: 2000,
     bufferMinutes: 15,
+    exigeAnamnese: false,
+    validadeAnamneseMeses: null,
+    recomendaTesteContato: false,
     variants: [],
     addons: [],
   },
@@ -124,6 +150,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 12000,
     materialCostCents: 1500,
     bufferMinutes: 15,
+    exigeAnamnese: false,
+    validadeAnamneseMeses: null,
+    recomendaTesteContato: false,
     variants: [],
     addons: [],
   },
@@ -135,6 +164,9 @@ export const SERVICE_PRESETS: readonly ServicePreset[] = [
     priceCents: 15000,
     materialCostCents: 1000,
     bufferMinutes: 10,
+    exigeAnamnese: false,
+    validadeAnamneseMeses: null,
+    recomendaTesteContato: false,
     variants: [],
     addons: [],
   },
