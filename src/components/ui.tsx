@@ -167,16 +167,19 @@ export function Modal({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-tinta/75 p-0 sm:place-items-center sm:p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 grid place-items-end bg-tinta/75 px-0 pt-[env(safe-area-inset-top)] sm:place-items-center sm:p-4"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialog-title"
-        className="max-h-[92vh] w-full max-w-lg overflow-auto rounded-t-3xl bg-surface p-5 shadow-lg sm:rounded-3xl"
+        className="max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] w-full max-w-lg overflow-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-lg sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 id="dialog-title" className="font-sans text-2xl font-bold tracking-tight">
+          <h2 id="dialog-title" className="font-sans text-2xl font-bold leading-snug tracking-tight">
             {title}
           </h2>
           <button

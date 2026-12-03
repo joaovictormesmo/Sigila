@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { AnamnesisFields } from "@/components/anamnesis-fields";
+import { IntakeShare, PendingIntakes } from "@/components/intake-tools";
 import { useToast } from "@/components/motion/toast";
 import { canCreateClient, clientMode } from "@/lib/plans/access";
 import { Banner, Button, Card, EmptyState, ExampleBadge, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
@@ -80,7 +82,7 @@ export function ClientsScreen() {
     <div>
       <PageHeader
         title="Clientes"
-        lede="A lista abre no seu navegador. Nome, telefone e anamnese saem daqui já cifrados."
+        lede="A lista abre no seu navegador. Nome, WhatsApp e anamnese saem daqui já cifrados. O link de autocadastro espera você guardar no cofre."
       />
       {error ? (
         <div className="mb-4">
@@ -105,7 +107,15 @@ export function ClientsScreen() {
           </Banner>
         </div>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div className="mb-4 grid gap-4">
+        <IntakeShare />
+        <PendingIntakes
+          clientCount={rows.length}
+          clientLimit={limit}
+          onImported={() => setReloadKey((value) => value + 1)}
+        />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
         <div className="grid gap-3">
           <TextInput
             placeholder="Buscar pelo nome"
@@ -145,8 +155,11 @@ export function ClientsScreen() {
             ))
           )}
         </div>
-        <Card>
-          <h2 id="nova-ficha" className="font-sans font-bold tracking-tight text-2xl">Nova ficha</h2>
+        <Card className="scroll-mt-6">
+          <h2 id="nova-ficha" className="scroll-mt-6 font-sans text-2xl font-bold leading-snug tracking-tight">
+            Nova ficha
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-ink-soft">Sem e-mail. As perguntas do atendimento já vêm prontas.</p>
           <form
             className="mt-4 grid gap-3"
             onSubmit={async (event) => {
@@ -184,12 +197,22 @@ export function ClientsScreen() {
               <TextInput required disabled={!unlocked} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} />
             </Field>
             <Field label="WhatsApp">
-              <TextInput disabled={!unlocked} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
+              <TextInput
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                disabled={!unlocked}
+                value={form.phone}
+                onChange={(event) => setForm({ ...form, phone: event.target.value })}
+              />
             </Field>
-            <Field label="E-mail">
-              <TextInput disabled={!unlocked} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
-            </Field>
-            <Field label="Anamnese">
+            <AnamnesisFields
+              value={form.anamnesis}
+              disabled={!unlocked}
+              consentLabel="A cliente está ciente e autoriza o registro desta ficha para o atendimento."
+              onChange={(anamnesis) => setForm({ ...form, anamnesis })}
+            />
+            <Field label="Observações adicionais">
               <TextArea disabled={!unlocked} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
             </Field>
             <Button type="submit" disabled={!unlocked || busy}>

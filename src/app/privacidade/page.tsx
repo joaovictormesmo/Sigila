@@ -192,7 +192,11 @@ export default function PrivacyPage() {
           </p>
           <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">O que fica cifrado, ilegível para o Sigila</h3>
           <ul className="list-disc space-y-2 pl-5">
-            <li>Na ficha: nome, WhatsApp, e-mail, data de nascimento, endereço e anamnese.</li>
+            <li>
+              Na ficha, depois de cifrada: nome, WhatsApp, anamnese e observações. E-mail, data de
+              nascimento e endereço só entram se já tiverem sido informados. A ficha nova não pede
+              e-mail.
+            </li>
             <li>No horário: o contato (nome, WhatsApp e e-mail opcional) e as anotações.</li>
             <li>Nas fotos: o arquivo da imagem e o nome do arquivo. O armazenamento vê só um bloco cifrado.</li>
           </ul>
@@ -210,9 +214,10 @@ export default function PrivacyPage() {
             saúde. Saber se a sua profissão se enquadra é decisão sua, não do Sigila.
           </p>
           <p>
-            O aplicativo não mostra um termo para a cliente assinar dentro da ficha, nem guarda um
-            “aceite” separado dela. Antes de lançar anamnese, foto ou outro dado sensível, obtenha
-            você mesma a base legal. Os{" "}
+            A ficha e o link de autocadastro têm um checkbox de ciência. Ele fica dentro do registro:
+            cifrado, quando a ficha já está no cofre; em texto, só enquanto o cadastro está pendente.
+            A caixa não identifica quem marcou e não substitui a sua avaliação da base legal. Antes
+            de lançar anamnese, foto ou outro dado sensível, confirme você mesma essa base. Os{" "}
             <Link className="underline" href="/termos">
               Termos de Uso
             </Link>{" "}
@@ -222,6 +227,10 @@ export default function PrivacyPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>Dia e hora do atendimento, situação (agendado, concluído, cancelado ou faltou), serviço, preço e custo de material.</li>
             <li>O identificador da ficha, sem o nome.</li>
+            <li>
+              O autocadastro ainda não guardado no cofre: nome, WhatsApp, anamnese e observações, em
+              texto, por no máximo 14 dias. Só a profissional daquele estúdio lê e apaga essa fila.
+            </li>
             <li>O recebimento ligado àquele horário: valor, rótulo da forma de pagamento e situação.</li>
             <li>
               O rastro do lembrete: se foi gerado um link, se a API chegou a enviar ou se falhou, e
@@ -229,7 +238,8 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p>
-            Esses campos existem para a agenda, o caixa e o limite de lembretes funcionarem. Perante
+            Esses campos existem para a agenda, o caixa, o limite de lembretes e a fila do
+            autocadastro. Perante
             a cliente, a base usual continua sendo o serviço que ela marcou (art. 7º, V). O Sigila os
             trata como operador, para executar o contrato com você.
           </p>
@@ -268,13 +278,32 @@ export default function PrivacyPage() {
             pedido de agendamento (art. 7º, V). O aviso na própria página diz isso e aponta para
             esta política.
           </p>
+          <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">Autocadastro da ficha</h3>
+          <p>
+            O endereço /c/seu-estudio é outra página. A cliente informa nome, WhatsApp e a anamnese,
+            marca a ciência do atendimento e aceita o aviso. Esse formulário não pede e-mail.
+          </p>
+          <p>
+            Esse envio ainda não passa pelo cofre: a cliente não tem a frase-senha, e a frase não é
+            enviada ao servidor. O banco guarda o texto numa fila de cadastro pendente, por até 14
+            dias. A trava é o RLS: só a profissional daquele estúdio lê e apaga. O link público não
+            devolve essa lista.
+          </p>
+          <p>
+            Quando ela abre o cofre em Fichas e toca em guardar, o navegador cifra com o mesmo
+            AES-GCM de sempre e apaga o texto pendente. A partir daí o Sigila volta a ver só o bloco
+            cifrado. Se ela descartar, o texto sai sem entrar no cofre. Para nome e telefone, a base
+            usual, na relação do estúdio com a cliente, é o pedido de atendimento (art. 7º, V). Para
+            a anamnese, a base usual é o consentimento que ela marcou no próprio link (art. 11, I).
+          </p>
         </section>
 
         <section className="space-y-3" id="cifra">
           <h2 className="pt-2 font-sans font-bold tracking-tight text-2xl">A frase-senha e a cifra no navegador</h2>
           <p>
-            As fichas, as fotos, as anotações e o contato do agendamento são cifrados no navegador,
-            antes de chegar ao banco. A frase-senha não é a senha de login. Ela não é digitada no
+            As fichas já guardadas, as fotos, as anotações e o contato do agendamento são cifrados
+            no navegador, antes de chegar ao banco. O autocadastro é a exceção temporária: o texto
+            só existe até entrar no cofre. A frase-senha não é a senha de login. Ela não é digitada no
             cadastro, não viaja na rede e não fica gravada em cookie nem em localStorage. A chave
             resultante fica só na memória da aba. Atualizar a página pede a frase de novo. Isso é de
             propósito.
@@ -390,9 +419,14 @@ export default function PrivacyPage() {
               foi salvo continua lá. O que passar do limite do Grátis fica só para leitura.
             </li>
             <li>
+              O autocadastro fica em texto por no máximo 14 dias, ou até a profissional guardar no
+              cofre ou descartar. Guardar cifra no aparelho dela e apaga o texto. Descartar apaga
+              sem cifrar. Excluir a conta apaga os pendentes junto.
+            </li>
+            <li>
               Em Ajustes, a exclusão da conta apaga o login, o perfil, a agenda, os recebimentos, o
-              financeiro, as fichas cifradas e as fotos do armazenamento. A confirmação pede a
-              palavra EXCLUIR. Não mantemos um arquivo próprio depois disso.
+              financeiro, as fichas cifradas, os cadastros pendentes e as fotos do armazenamento. A
+              confirmação pede a palavra EXCLUIR. Não mantemos um arquivo próprio depois disso.
             </li>
             <li>
               Cópias de segurança do provedor de infraestrutura, se existirem, seguem o prazo desse

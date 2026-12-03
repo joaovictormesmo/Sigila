@@ -6,11 +6,14 @@ import { useApp } from "@/components/app-provider";
 import { SigilaLock } from "@/components/brand/sigila-lock";
 import { Logo } from "@/components/logo";
 import { WorkHoursEditor } from "@/components/work-hours-editor";
+import { ServicePresetPicker } from "@/components/service-presets";
 import { Banner, Button, Field, Select, TextInput } from "@/components/ui";
 import { PROFESSIONS } from "@/lib/constants";
 import { createVault } from "@/lib/crypto/vault";
+import { insertServicePresets, listServices } from "@/lib/data/queries";
 import { passphraseStrength } from "@/lib/passphrase";
 import { humanizeError } from "@/lib/errors";
+import { CORE_PRESET_IDS, presetsById, presetsMissing } from "@/lib/services/presets";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { DEFAULT_WORK_HOURS, isValidInterval, slugify, type WorkHours } from "@/lib/work-hours";
@@ -28,6 +31,8 @@ export function OnboardingScreen() {
   const [passphrase, setPassphrase] = useState("");
   const [confirm, setConfirm] = useState("");
   const [ack, setAck] = useState(false);
+  const [presetIds, setPresetIds] = useState<string[]>([]);
+  const [presetsTouched, setPresetsTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sealed, setSealed] = useState(false);
@@ -83,7 +88,14 @@ export function OnboardingScreen() {
             />
           </Field>
           <Field label="Profissão">
-            <Select value={profession} onChange={(event) => setProfession(event.target.value)}>
+            <Select
+              value={profession}
+              onChange={(event) => {
+                const next = event.target.value;
+                setProfession(next);
+                if (!presetsTouched) setPresetIds(next === "estetica" ? [...CORE_PRESET_IDS] : []);
+              }}
+            >
               {PROFESSIONS.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
@@ -107,6 +119,22 @@ export function OnboardingScreen() {
           <div>
             <p className="mb-2 text-sm font-medium">Expediente</p>
             <WorkHoursEditor value={hours} onChange={setHours} />
+          </div>
+          <div>
+            <p className="text-sm font-medium">Serviços para começar</p>
+            <p className="mt-1 mb-3 text-sm leading-6 text-ink-soft">
+              Opcional. Preço sugerido, dá para mudar em Serviços. Em estética, os quatro mais usados já vêm marcados.
+            </p>
+            <ServicePresetPicker
+              existingNames={[]}
+              selectedIds={presetIds}
+              onToggle={(preset) => {
+                setPresetsTouched(true);
+                setPresetIds((current) =>
+                  current.includes(preset.id) ? current.filter((id) => id !== preset.id) : [...current, preset.id],
+                );
+              }}
+            />
           </div>
           {error ? <Banner tone="danger">{error}</Banner> : null}
           <Button type="submit">Continuar</Button>
@@ -153,6 +181,15 @@ export function OnboardingScreen() {
               };
               const { error: updateError } = await supabase.from("profiles").update(payload).eq("id", userId);
               if (updateError) throw updateError;
+              const chosen = presetsById(presetIds);
+              if (chosen.length > 0) {
+                const existing = (await listServices(supabase, userId)) as Array<{ name: string }>;
+                const missing = presetsMissing(
+                  existing.map((row) => row.name),
+                  chosen,
+                );
+                if (missing.length > 0) await insertServicePresets(supabase, userId, missing);
+              }
               const next: Profile = { ...profile, ...payload, phone: payload.phone };
               replaceProfile(next);
               rememberUnlock(created.keys);

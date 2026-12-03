@@ -195,8 +195,10 @@ export default function TermsPage() {
             </li>
           </ul>
           <p>
-            O Sigila não recolhe esse consentimento por você. A ferramenta não prova, sozinha, que a
-            cliente autorizou a ficha.
+            O checkbox de ciência na ficha e no autocadastro registra a opção marcada. No
+            autocadastro, o texto fica pendente, visível só para você, até você cifrar no cofre ou
+            descartar. A frase-senha não vai para o servidor. O checkbox não prova, sozinho, quem
+            estava na frente da tela e não substitui a sua avaliação da base legal.
           </p>
         </section>
 

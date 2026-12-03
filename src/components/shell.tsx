@@ -98,7 +98,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-full md:grid md:grid-cols-[240px_1fr]">
+    <div className="md:grid md:min-h-full md:grid-cols-[240px_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col bg-tinta text-linen md:flex">
         <div className="px-5 py-6">
           <Logo variant="ink" />
@@ -128,15 +128,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
           Sair
         </button>
       </aside>
-      <div>
-        <div className="sticky top-0 z-20 border-b border-line bg-background/95 backdrop-blur md:hidden">
+      <div className="flex h-dvh flex-col overflow-hidden md:block md:h-auto md:min-h-full md:overflow-visible">
+        <header className="z-20 shrink-0 border-b border-line bg-background pt-[env(safe-area-inset-top)] md:hidden">
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <Logo className="h-7" />
             <button type="button" className="inline-flex min-h-11 items-center px-2 text-base text-text-secondary" onClick={() => void signOut()}>
               Sair
             </button>
           </div>
-        </div>
+        </header>
+        <div className="shrink-0">
         {vault.status !== "unlocked" ? (
           <div className="border-b border-line bg-warn-bg px-4 py-3 text-sm text-warn md:px-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -164,6 +165,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         )}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-pt-6 md:overflow-visible">
         <OfflineNotice />
         <div className="px-4 py-6 pb-28 md:px-8 md:pb-6">{children}</div>
         <footer className="mt-8 border-t border-line px-4 py-4 text-xs text-ink-soft md:px-8">
@@ -179,6 +182,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         </footer>
+        </div>
       </div>
       <nav
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
@@ -216,7 +220,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Mais seções"
-            className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            className="absolute inset-x-0 bottom-0 max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] overflow-auto rounded-t-3xl bg-surface p-4 pt-5 pb-[calc(1rem+env(safe-area-inset-bottom))]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="grid gap-1">
@@ -307,12 +311,15 @@ function UnlockDialog({ open, onClose }: { open: boolean; onClose: () => void })
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end bg-tinta/75 p-0 sm:place-items-center sm:p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 grid place-items-end bg-tinta/75 px-0 pt-[env(safe-area-inset-top)] sm:place-items-center sm:p-4"
+      onClick={onClose}
+    >
       <form
         role="dialog"
         aria-modal="true"
         aria-labelledby="unlock-title"
-        className="w-full max-w-md rounded-t-3xl bg-surface p-5 sm:rounded-3xl"
+        className="max-h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)))] w-full max-w-md overflow-auto rounded-t-3xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
         onSubmit={async (event) => {
           event.preventDefault();
@@ -336,7 +343,7 @@ function UnlockDialog({ open, onClose }: { open: boolean; onClose: () => void })
       >
         <div className="flex items-center gap-3">
           <SigilaLock open={opened} size={56} label={opened ? "Cofre aberto" : "Cofre fechado"} />
-          <h2 id="unlock-title" className="font-sans text-2xl font-bold tracking-tight">
+          <h2 id="unlock-title" className="font-sans text-2xl font-bold leading-snug tracking-tight">
             Abrir cofre
           </h2>
         </div>

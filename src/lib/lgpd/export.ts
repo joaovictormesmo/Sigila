@@ -20,6 +20,7 @@ const TABLES = [
   "personal_expenses",
   "personal_goals",
   "reminders",
+  "pending_intakes",
 ] as const;
 
 export async function collectAccountData(supabase: SupabaseClient, userId: string) {
@@ -27,7 +28,15 @@ export async function collectAccountData(supabase: SupabaseClient, userId: strin
   for (const table of TABLES) {
     const column = table === "profiles" ? "id" : "professional_id";
     const result = await supabase.from(table).select("*").eq(column, userId);
-    if (result.error) throw result.error;
+    if (result.error) {
+      const missingIntake =
+        table === "pending_intakes" && /pending_intakes|schema cache|does not exist/i.test(result.error.message);
+      if (missingIntake) {
+        data[table] = [];
+        continue;
+      }
+      throw result.error;
+    }
     data[table] = result.data ?? [];
   }
   return data;

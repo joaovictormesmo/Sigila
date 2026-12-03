@@ -33,6 +33,16 @@ export function buildWaMeLink(phone: string, body: string): string {
   return `https://wa.me/${digits}?text=${encodeURIComponent(body)}`;
 }
 
+/** Abre o WhatsApp com a mensagem pronta, para a profissional escolher o contato. */
+export function buildWaShareLink(body: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(body)}`;
+}
+
+export function buildIntakeInvite(input: { businessName: string; url: string }): string {
+  const studio = input.businessName.trim() || "o estúdio";
+  return `Oi! Aqui é ${studio}. Antes do horário, preenche sua ficha neste link: ${input.url}`;
+}
+
 export function buildReminderMessage(input: {
   clientName: string;
   businessName: string;

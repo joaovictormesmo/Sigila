@@ -37,7 +37,7 @@ export function FirstSteps() {
   const steps = [
     { done: true, label: "Definir horários", href: "/ajustes", hint: "O expediente já foi salvo. Dá para ajustar quando quiser." },
     { done: copied, label: "Copiar o link de marcação", href: "/ajustes", hint: link || "O link aparece depois do começo." },
-    { done: clients > 0, label: "Cadastrar a primeira cliente", href: "/clientes", hint: "A ficha é cifrada neste aparelho." },
+    { done: clients > 0, label: "Cadastrar a primeira cliente", href: "/clientes", hint: "A ficha é cifrada neste aparelho. O link de autocadastro fica em Fichas." },
     { done: profileHasVault(profile), label: "Criar a senha do cofre", href: "/comecar", hint: "Sem ela, as fichas não abrem." },
   ];
   if (steps.every((step) => step.done)) return null;

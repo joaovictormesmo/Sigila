@@ -425,3 +425,63 @@ export async function bookPublic(
 export async function fetchPublicProfessional(supabase: SupabaseClient, slug: string) {
   return unwrap(await supabase.rpc("get_public_professional", { p_slug: slug }));
 }
+
+export async function insertServicePresets(
+  supabase: SupabaseClient,
+  professionalId: string,
+  presets: Array<{
+    name: string;
+    durationMinutes: number;
+    priceCents: number;
+    materialCostCents: number;
+  }>,
+) {
+  if (presets.length === 0) return [];
+  return unwrap(
+    await supabase
+      .from("services")
+      .insert(
+        presets.map((preset) => ({
+          professional_id: professionalId,
+          name: preset.name,
+          duration_minutes: preset.durationMinutes,
+          price_cents: preset.priceCents,
+          material_cost_cents: preset.materialCostCents,
+          active: true,
+        })),
+      )
+      .select("*"),
+  );
+}
+
+export async function listPendingIntakes(supabase: SupabaseClient, userId: string) {
+  return unwrap(
+    await supabase
+      .from("pending_intakes")
+      .select("id, name, phone, notes, anamnesis, created_at, expires_at")
+      .eq("professional_id", userId)
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }),
+  );
+}
+
+export async function deletePendingIntake(supabase: SupabaseClient, id: string) {
+  unwrap(await supabase.from("pending_intakes").delete().eq("id", id).select("id"));
+}
+
+export async function fetchPublicIntakeStudio(supabase: SupabaseClient, slug: string) {
+  return unwrap(await supabase.rpc("get_public_intake_studio", { p_slug: slug }));
+}
+
+export async function submitPublicIntake(
+  supabase: SupabaseClient,
+  slug: string,
+  payload: { name: string; phone: string; notes: string; anamnesis: unknown; lgpd: true },
+) {
+  return unwrap(
+    await supabase.rpc("submit_public_intake", {
+      p_slug: slug,
+      p_payload: payload,
+    }),
+  );
+}

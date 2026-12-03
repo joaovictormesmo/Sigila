@@ -7,7 +7,9 @@ import { SigilaLock } from "@/components/brand/sigila-lock";
 import { useToast } from "@/components/motion/toast";
 import { TrialBanner } from "@/components/plan/gates";
 import { clientMode } from "@/lib/plans/access";
+import { AnamnesisFields, AnamnesisSummary } from "@/components/anamnesis-fields";
 import { Banner, Button, Card, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
+import { anamnesisSummary } from "@/lib/anamnesis";
 import { asClientSensitive, emptyClient, openClient, type ClientSensitive, type PhotoMeta } from "@/lib/crypto/records";
 import { decryptBytes, decryptJson, encryptBytes, encryptJson } from "@/lib/crypto/vault";
 import {
@@ -46,6 +48,7 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [lockOpen, setLockOpen] = useState(true);
+  const [emailOnFile, setEmailOnFile] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -76,7 +79,9 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
           listPhotos(supabase, clientId),
         ]);
         if (cancelled) return;
-        setForm(asClientSensitive(sensitive));
+        const opened = asClientSensitive(sensitive);
+        setEmailOnFile(opened.email.trim().length > 0);
+        setForm(opened);
         setHistory((appointments as AppointmentRow[]).filter((row) => row.client_id === clientId));
         setPhotos(photoRows as PhotoRow[]);
         setLoaded(true);
@@ -167,17 +172,25 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
             <Field label="WhatsApp">
               <TextInput value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
             </Field>
-            <Field label="E-mail">
-              <TextInput value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+            {emailOnFile ? (
+              <Field label="E-mail" hint="Esta ficha já tinha e-mail. A ficha nova não pede.">
+                <TextInput value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+              </Field>
+            ) : null}
+            <AnamnesisSummary lines={anamnesisSummary(form.anamnesis)} />
+            <AnamnesisFields
+              value={form.anamnesis}
+              consentLabel="A cliente está ciente e autoriza o registro desta ficha para o atendimento."
+              onChange={(anamnesis) => setForm({ ...form, anamnesis })}
+            />
+            <Field label="Observações adicionais">
+              <TextArea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
             </Field>
             <Field label="Nascimento">
               <TextInput type="date" value={form.birthdate} onChange={(event) => setForm({ ...form, birthdate: event.target.value })} />
             </Field>
             <Field label="Endereço">
               <TextInput value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} />
-            </Field>
-            <Field label="Anamnese e observações">
-              <TextArea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
             </Field>
             <div className="flex flex-wrap items-center gap-3">
               <SigilaLock open={lockOpen} size={48} label={lockOpen ? "Ficha aberta" : "Ficha cifrada"} />

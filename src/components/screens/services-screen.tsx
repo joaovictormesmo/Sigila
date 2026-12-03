@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/app-provider";
+import { SuggestedServices } from "@/components/service-presets";
 import { Banner, Button, Card, EmptyState, ExampleBadge, Field, PageHeader, TextInput } from "@/components/ui";
 import { deleteService, listServices, saveService } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
@@ -50,6 +51,9 @@ export function ServicesScreen() {
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
+      <Card className="mb-4">
+        <SuggestedServices onChanged={() => void reload().catch((caught) => setError(humanizeError(caught)))} />
+      </Card>
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="grid gap-3">
           {rows.length === 0 ? (
@@ -112,8 +116,10 @@ export function ServicesScreen() {
             ))
           )}
         </div>
-        <Card>
-          <h2 id="novo-servico" className="font-sans font-bold tracking-tight text-2xl">{form.id ? "Editar serviço" : "Novo serviço"}</h2>
+        <Card className="scroll-mt-6">
+          <h2 id="novo-servico" className="scroll-mt-6 font-sans text-2xl font-bold leading-snug tracking-tight">
+            {form.id ? "Editar serviço" : "Novo serviço"}
+          </h2>
           <form
             className="mt-4 grid gap-3"
             onSubmit={async (event) => {
