@@ -1,12 +1,13 @@
 -- Autocadastro da cliente (cadastro pendente).
--- Rode este arquivo UMA VEZ no SQL Editor do Supabase, depois das migrações anteriores.
+-- Rode no SQL Editor do Supabase, depois das migrações anteriores.
+-- Pode rodar de novo: a tabela e o índice ficam se já existirem, e as políticas são recriadas iguais.
 --
 -- A cliente não tem a frase-senha do cofre, então este texto NÃO entra cifrado.
 -- A função grava uma fila. O RLS só deixa a profissional dona ler e apagar.
 -- No app, ela cifra no navegador (AES-GCM, a mesma chave de sempre) e apaga a linha.
 -- Anon não tem select, insert nem delete nesta tabela.
 
-create table public.pending_intakes (
+create table if not exists public.pending_intakes (
   id uuid primary key default gen_random_uuid(),
   professional_id uuid not null references public.profiles (id) on delete cascade,
   name text not null,
@@ -23,7 +24,7 @@ create table public.pending_intakes (
 comment on table public.pending_intakes is
   'Ficha preenchida pela cliente, ainda em texto. Só a dona lê. Ela cifra no cofre e apaga esta linha. Expira em 14 dias.';
 
-create index pending_intakes_owner_created
+create index if not exists pending_intakes_owner_created
   on public.pending_intakes (professional_id, created_at desc);
 
 alter table public.pending_intakes enable row level security;
@@ -31,10 +32,12 @@ alter table public.pending_intakes enable row level security;
 revoke all on table public.pending_intakes from anon, authenticated;
 grant select, delete on table public.pending_intakes to authenticated;
 
+drop policy if exists pending_intakes_select_own on public.pending_intakes;
 create policy pending_intakes_select_own on public.pending_intakes
   for select to authenticated
   using (professional_id = (select auth.uid()));
 
+drop policy if exists pending_intakes_delete_own on public.pending_intakes;
 create policy pending_intakes_delete_own on public.pending_intakes
   for delete to authenticated
   using (professional_id = (select auth.uid()));
@@ -173,3 +176,5 @@ revoke all on function public.submit_public_intake(text, jsonb) from public;
 
 grant execute on function public.get_public_intake_studio(text) to anon, authenticated;
 grant execute on function public.submit_public_intake(text, jsonb) to anon, authenticated;
+
+notify pgrst, 'reload schema';

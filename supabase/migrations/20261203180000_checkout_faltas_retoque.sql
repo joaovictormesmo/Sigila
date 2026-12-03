@@ -117,9 +117,8 @@ declare
   appt public.appointments%rowtype;
   line jsonb;
   n int;
-  i int;
   amount int;
-  method text;
+  v_method text;
   line_status text;
   pago_count int := 0;
   fiado_count int := 0;
@@ -169,7 +168,7 @@ begin
   for i in 0 .. n - 1 loop
     line := p_lines -> i;
     amount_text := line ->> 'amount_cents';
-    method := line ->> 'method';
+    v_method := line ->> 'method';
     line_status := line ->> 'status';
 
     if amount_text is null or amount_text !~ '^[0-9]+$' then
@@ -179,18 +178,18 @@ begin
     if amount < 0 or amount > 100000000 then
       raise exception 'checkout_invalido' using errcode = 'P0001';
     end if;
-    if method not in ('pix', 'cartao', 'dinheiro', 'fiado')
+    if v_method not in ('pix', 'cartao', 'dinheiro', 'fiado')
       or line_status not in ('pago', 'pendente')
     then
       raise exception 'checkout_invalido' using errcode = 'P0001';
     end if;
-    if method = 'fiado' and (line_status <> 'pendente' or amount <= 0) then
+    if v_method = 'fiado' and (line_status <> 'pendente' or amount <= 0) then
       raise exception 'checkout_invalido' using errcode = 'P0001';
     end if;
-    if line_status = 'pago' and method not in ('pix', 'cartao', 'dinheiro') then
+    if line_status = 'pago' and v_method not in ('pix', 'cartao', 'dinheiro') then
       raise exception 'checkout_invalido' using errcode = 'P0001';
     end if;
-    if line_status = 'pendente' and method <> 'fiado' then
+    if line_status = 'pendente' and v_method <> 'fiado' then
       raise exception 'checkout_invalido' using errcode = 'P0001';
     end if;
     if line_status = 'pago' then
@@ -394,3 +393,5 @@ grant execute on function public.checkout_appointment(uuid, jsonb) to authentica
 grant execute on function public.mark_appointment_no_show(uuid) to authenticated;
 grant execute on function public.public_booking_open(text, text) to anon, authenticated;
 grant execute on function public.create_public_booking_v3(text, timestamptz, jsonb, text, text, text, text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
