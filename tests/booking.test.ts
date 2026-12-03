@@ -67,5 +67,22 @@ describe("mensagem de confirmação", () => {
     expect(text).toContain("https://sigila.vercel.app/b/ana/r#abc123abc123abc123abc123");
     expect(text).toContain("Design de sobrancelha · Simples");
     expect(text.toLowerCase()).not.toContain("e-mail");
+    expect(text).not.toContain("/c/");
+  });
+
+  it("inclui o link da ficha quando o procedimento pede anamnese", () => {
+    const text = buildBookingConfirmation({
+      businessName: "Estúdio Ana",
+      clientName: "Lia",
+      whenLabel: "quinta-feira, 03 de dezembro às 10:00",
+      lines: ["Micropigmentação"],
+      totalLabel: "R$ 450,00",
+      durationLabel: "2 h",
+      policy: "",
+      manageUrl: "https://sigila.vercel.app/b/ana/r#abc123abc123abc123abc123",
+      intakeUrl: "https://sigila.vercel.app/c/ana?servico=micropigmentacao",
+    });
+    expect(text).toContain("https://sigila.vercel.app/c/ana?servico=micropigmentacao");
+    expect(text.toLowerCase()).not.toContain("frase");
   });
 });

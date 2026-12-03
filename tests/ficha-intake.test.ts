@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { anamnesisSummary, asAnamnesis, emptyAnamnesis } from "@/lib/anamnesis";
 import { asClientSensitive } from "@/lib/crypto/records";
 import { sanitizeIntake } from "@/lib/intake/payload";
+import { strokesToPath } from "@/lib/signature";
 import { presetsMissing, SERVICE_PRESETS } from "@/lib/services/presets";
 import { buildIntakeInvite, buildWaShareLink } from "@/lib/whatsapp/sender";
 
@@ -16,6 +17,8 @@ describe("anamnese", () => {
     expect(opened.email).toBe("ana@example.com");
     expect(opened.notes).toBe("Alergia a esmalte vermelho");
     expect(opened.anamnesis).toEqual(emptyAnamnesis());
+    expect(opened.anamnesisHistory).toEqual([]);
+    expect(opened.patchTests).toEqual([]);
   });
 
   it("resume só o que foi respondido e esconde o detalhe se a resposta não for sim", () => {
@@ -42,14 +45,27 @@ describe("anamnese", () => {
 });
 
 describe("autocadastro", () => {
-  it("exige ciência, aviso e telefone, e não leva e-mail", () => {
+  it("exige ciência, aviso, telefone e assinatura, e não leva e-mail", () => {
     const anamnesis = { ...emptyAnamnesis(), consentimento: true, herpes: "sim" as const };
+    const signature = {
+      signerName: "Bia",
+      signedAt: "2026-12-03T15:04:00.000Z",
+      path: strokesToPath([
+        [
+          { x: 12, y: 40 },
+          { x: 80, y: 42 },
+        ],
+      ]),
+      width: 300,
+      height: 160,
+    };
     const rejected = sanitizeIntake({
       name: "Bia",
       phone: "11988887777",
       notes: "",
       anamnesis,
       lgpd: false,
+      signature,
     });
     expect(rejected.ok).toBe(false);
 
@@ -59,6 +75,7 @@ describe("autocadastro", () => {
       notes: " chega atrasada ",
       anamnesis,
       lgpd: true,
+      signature,
     });
     expect(accepted.ok).toBe(true);
     if (!accepted.ok) return;
