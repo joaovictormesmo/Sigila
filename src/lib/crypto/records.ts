@@ -20,6 +20,8 @@ export type ContactSnapshot = {
   name: string;
   phone: string;
   email?: string;
+  /** Observação que a cliente escreveu no link. Continua dentro do ciphertext. */
+  note?: string;
 };
 
 export type PhotoMeta = {
@@ -93,5 +95,6 @@ function asContact(value: unknown): ContactSnapshot {
     name: typeof source.name === "string" ? source.name : "",
     phone: typeof source.phone === "string" ? source.phone : "",
     email: typeof source.email === "string" ? source.email : undefined,
+    note: typeof source.note === "string" ? source.note : undefined,
   };
 }

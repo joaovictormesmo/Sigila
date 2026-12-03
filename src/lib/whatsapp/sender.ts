@@ -53,6 +53,34 @@ export function buildReminderMessage(input: {
   return `Olá, ${name}! Aqui é ${input.businessName}. Lembrete do seu horário de ${input.serviceName} em ${input.whenLabel}. Se precisar remarcar, responda esta mensagem.`;
 }
 
+export function buildBookingConfirmation(input: {
+  businessName: string;
+  clientName: string;
+  whenLabel: string;
+  lines: string[];
+  totalLabel: string;
+  durationLabel: string;
+  policy: string;
+  manageUrl: string;
+}): string {
+  const name = input.clientName.trim() || "olá";
+  const studio = input.businessName.trim() || "o estúdio";
+  const items = input.lines.map((line) => `• ${line}`).join("\n");
+  const policy = input.policy.trim();
+  return [
+    `Oi! Aqui é ${name}. Quero confirmar um horário em ${studio}.`,
+    "",
+    items,
+    input.whenLabel,
+    `${input.durationLabel} · ${input.totalLabel}`,
+    policy ? `\nPolítica de cancelamento: ${policy}` : "",
+    "",
+    `Para remarcar ou cancelar: ${input.manageUrl}`,
+  ]
+    .filter((part) => part !== "")
+    .join("\n");
+}
+
 export function buildCloudApiRequest(input: {
   phoneNumberId: string;
   token: string;

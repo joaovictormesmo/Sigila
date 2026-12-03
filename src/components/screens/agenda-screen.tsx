@@ -29,6 +29,7 @@ import {
   cancelAppointment,
   createAppointment,
   insertClient,
+  listAppointmentItems,
   listAppointments,
   listClients,
   listPayments,
@@ -38,7 +39,7 @@ import {
 import { humanizeError } from "@/lib/errors";
 import { formatBRL } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
-import type { AppointmentRow, ClientRow, PaymentRow, ServiceRow } from "@/lib/types";
+import type { AppointmentItemRow, AppointmentRow, ClientRow, PaymentRow, ServiceRow } from "@/lib/types";
 import {
   addCalendarDays,
   formatDayLabel,
@@ -58,7 +59,11 @@ function weekStart(date: string) {
   return addCalendarDays(date, index < 0 ? 0 : -index);
 }
 
-type Opened = { name: string; phone: string; notes: string };
+type Opened = { name: string; phone: string; notes: string; clientNote: string };
+
+function itemLabel(rows: AppointmentItemRow[]): string {
+  return rows.map((row) => row.name).join(" + ");
+}
 
 export function AgendaScreen() {
   const { userId, vault, access, profile } = useApp();
@@ -71,6 +76,7 @@ export function AgendaScreen() {
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
+  const [items, setItems] = useState<AppointmentItemRow[]>([]);
   const [openedClients, setOpenedClients] = useState<Map<string, ClientSensitive>>(new Map());
   const [openedAppointments, setOpenedAppointments] = useState<Map<string, Opened>>(new Map());
   const [error, setError] = useState<string | null>(null);
@@ -102,11 +108,18 @@ export function AgendaScreen() {
           supabase.from("reminders").select("id", { count: "exact", head: true }).eq("professional_id", userId).gte("created_at", monthStart),
         ]);
         if (cancelled) return;
-        setAppointments(nextAppointments as AppointmentRow[]);
         setServices(nextServices as ServiceRow[]);
         setClients(nextClients as ClientRow[]);
+        const appointmentRows = nextAppointments as AppointmentRow[];
+        setAppointments(appointmentRows);
         setPayments(nextPayments as PaymentRow[]);
         setRemindersUsed(reminderCount.count ?? 0);
+        const nextItems = (await listAppointmentItems(
+          supabase,
+          appointmentRows.map((row) => row.id),
+        )) as AppointmentItemRow[];
+        if (cancelled) return;
+        setItems(nextItems);
       } catch (caught) {
         if (!cancelled) setError(humanizeError(caught));
       } finally {
@@ -139,10 +152,12 @@ export function AgendaScreen() {
       for (const row of appointments) {
         let name = "Protegido";
         let phone = "";
+        let clientNote = "";
         try {
           const contact = await openContact(keys, row);
           if (contact?.name) name = contact.name;
           if (contact?.phone) phone = contact.phone;
+          if (contact?.note) clientNote = contact.note;
         } catch {
           name = "Não foi possível abrir";
         }
@@ -156,7 +171,7 @@ export function AgendaScreen() {
         } catch {
           notes = "";
         }
-        appointmentMap.set(row.id, { name, phone, notes });
+        appointmentMap.set(row.id, { name, phone, notes, clientNote });
       }
       if (!cancelled) {
         setOpenedClients(clientMap);
@@ -324,11 +339,20 @@ export function AgendaScreen() {
                       {unlocked ? opened?.name || "Sem nome" : "Ficha protegida"}
                     </h2>
                     <p className="text-sm text-ink-soft">
-                      {service?.name ?? "Serviço removido"} · {formatBRL(row.price_cents)}
+                      {itemLabel(items.filter((item) => item.appointment_id === row.id)) ||
+                        service?.name ||
+                        "Serviço removido"}{" "}
+                      · {formatBRL(row.price_cents)}
                       {payment?.method ? ` · ${PAYMENT_METHODS[payment.method]}` : ""}
                       {payment?.status === "pago" ? " · pago" : ""}
                       {payment?.status === "pendente" && payment.method === "fiado" ? " · a receber" : ""}
                     </p>
+                    {(row.buffer_minutes ?? 0) > 0 ? (
+                      <p className="text-xs text-text-faint">Respiro de {row.buffer_minutes} min na sua agenda.</p>
+                    ) : null}
+                    {unlocked && opened?.clientNote ? (
+                      <p className="mt-1 text-sm text-ink-soft">Observação: {opened.clientNote}</p>
+                    ) : null}
                     {row.is_example ? (
                       <div className="mt-2">
                         <ExampleBadge />
@@ -690,6 +714,7 @@ function AppointmentDialog({
                 contact_wrapped_key: null,
                 notes_ciphertext: notesCipher?.ciphertextB64 ?? null,
                 notes_iv: notesCipher?.ivB64 ?? null,
+                buffer_minutes: service.buffer_minutes ?? 0,
               });
               await supabase
                 .from("payments")
@@ -711,6 +736,7 @@ function AppointmentDialog({
                 materialCostCents: service.material_cost_cents,
                 contactCipher: contact,
                 notesCipher,
+                bufferMinutes: service.buffer_minutes ?? 0,
               });
               if ((existing.count ?? 0) === 0) track("primeiro_atendimento");
             }

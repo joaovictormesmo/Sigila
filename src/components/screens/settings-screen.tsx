@@ -6,11 +6,21 @@ import { useApp } from "@/components/app-provider";
 import { useToast } from "@/components/motion/toast";
 import { WorkHoursEditor } from "@/components/work-hours-editor";
 import { SuggestedServices } from "@/components/service-presets";
-import { Banner, Button, Card, Field, PageHeader, TextInput } from "@/components/ui";
+import { Banner, Button, Card, Field, PageHeader, Select, TextArea, TextInput } from "@/components/ui";
 import { buildReadableExport, collectAccountData, downloadJson } from "@/lib/lgpd/export";
 import { humanizeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
+import {
+  CHANGE_DEADLINE_CHOICES,
+  DEFAULT_CANCELLATION_POLICY,
+  DEFAULT_CHANGE_DEADLINE_HOURS,
+  DEFAULT_CLIENT_NOTES,
+  DEFAULT_HORIZON_DAYS,
+  DEFAULT_NOTICE_MINUTES,
+  HORIZON_CHOICES,
+  NOTICE_CHOICES,
+} from "@/lib/booking/policy";
 import { DEFAULT_WORK_HOURS, isValidInterval, slugify, type WorkHours } from "@/lib/work-hours";
 
 export function SettingsScreen() {
@@ -26,6 +36,13 @@ export function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [erase, setErase] = useState("");
   const [integrations, setIntegrations] = useState<{ whatsappCloud: boolean; asaas: boolean; mercadopago: boolean } | null>(null);
+  const [minNotice, setMinNotice] = useState(String(profile?.booking_min_notice_minutes ?? DEFAULT_NOTICE_MINUTES));
+  const [horizon, setHorizon] = useState(String(profile?.booking_horizon_days ?? DEFAULT_HORIZON_DAYS));
+  const [changeHours, setChangeHours] = useState(
+    String(profile?.booking_change_deadline_hours ?? DEFAULT_CHANGE_DEADLINE_HOURS),
+  );
+  const [policyText, setPolicyText] = useState(profile?.cancellation_policy ?? DEFAULT_CANCELLATION_POLICY);
+  const [important, setImportant] = useState(profile?.booking_important_notes ?? DEFAULT_CLIENT_NOTES);
 
   useEffect(() => {
     void fetch("/api/integracoes")
@@ -129,6 +146,88 @@ export function SettingsScreen() {
           <WorkHoursEditor value={hours} onChange={setHours} />
           <Button type="submit" disabled={busy}>
             Salvar estúdio
+          </Button>
+        </form>
+      </Card>
+      <Card>
+        <h2 className="font-sans text-2xl font-bold tracking-tight">Reserva online</h2>
+        <p className="mt-2 text-sm leading-6 text-ink-soft">
+          A antecedência e o prazo valem para o link da cliente. O respiro de cada serviço fica em Serviços.
+        </p>
+        <form
+          className="mt-4 grid gap-3"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!userId || !profile) return;
+            if (policyText.trim().length > 2000 || important.trim().length > 1500) {
+              setError("Encurte a política ou o texto de importante saber.");
+              return;
+            }
+            setBusy(true);
+            setError(null);
+            try {
+              const supabase = createClient();
+              if (!supabase) return;
+              const payload = {
+                booking_min_notice_minutes: Number(minNotice),
+                booking_horizon_days: Number(horizon),
+                booking_change_deadline_hours: Number(changeHours),
+                cancellation_policy: policyText.trim(),
+                booking_important_notes: important.trim(),
+              };
+              const { error: updateError } = await supabase.from("profiles").update(payload).eq("id", userId);
+              if (updateError) throw updateError;
+              replaceProfile({ ...profile, ...payload });
+              setNotice("Reserva online atualizada.");
+              toast("Reserva online atualizada.");
+            } catch (caught) {
+              setError(humanizeError(caught));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <Field label="Antecedência mínima" hint="A cliente só vê horários depois desse intervalo.">
+            <Select value={minNotice} onChange={(event) => setMinNotice(event.target.value)}>
+              {NOTICE_CHOICES.map((choice) => (
+                <option key={choice.minutes} value={choice.minutes}>
+                  {choice.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Até quantos dias no futuro" hint="O calendário público não passa desse limite.">
+            <Select value={horizon} onChange={(event) => setHorizon(event.target.value)}>
+              {HORIZON_CHOICES.map((days) => (
+                <option key={days} value={days}>
+                  {days} dias
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field
+            label="Prazo para remarcar ou cancelar"
+            hint="Depois disso, o link pede para a cliente falar no WhatsApp."
+          >
+            <Select value={changeHours} onChange={(event) => setChangeHours(event.target.value)}>
+              {CHANGE_DEADLINE_CHOICES.map((hours) => (
+                <option key={hours} value={hours}>
+                  Até {hours} horas antes
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Política de cancelamento">
+            <TextArea value={policyText} maxLength={2000} onChange={(event) => setPolicyText(event.target.value)} />
+          </Field>
+          <Button type="button" variant="secondary" onClick={() => setPolicyText(DEFAULT_CANCELLATION_POLICY)}>
+            Usar o modelo
+          </Button>
+          <Field label="Importante saber" hint="Ex.: chegue 10 min antes, evite ácidos 48h antes.">
+            <TextArea value={important} maxLength={1500} onChange={(event) => setImportant(event.target.value)} />
+          </Field>
+          <Button type="submit" disabled={busy}>
+            {busy ? "Salvando…" : "Salvar reserva online"}
           </Button>
         </form>
       </Card>
