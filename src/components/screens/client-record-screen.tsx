@@ -8,6 +8,8 @@ import { useToast } from "@/components/motion/toast";
 import { TrialBanner } from "@/components/plan/gates";
 import { clientMode } from "@/lib/plans/access";
 import { AnamnesisFields, AnamnesisSummary } from "@/components/anamnesis-fields";
+import { OnlineBookingBlock } from "@/components/online-booking-block";
+import { NoShowHint, StatusPill } from "@/components/status-pill";
 import { PatchTestSection } from "@/components/patch-test-section";
 import { SignatureHandoff, SignatureMark } from "@/components/signature-pad";
 import { Banner, Button, Card, Field, PageHeader, TextArea, TextInput } from "@/components/ui";
@@ -156,6 +158,12 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
       {error ? (
         <div className="mb-4">
           <Banner tone="danger">{error}</Banner>
+        </div>
+      ) : null}
+      {history.some((row) => row.status === "faltou") || form.phone ? (
+        <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
+          <NoShowHint count={history.filter((row) => row.status === "faltou").length} />
+          {form.phone ? <OnlineBookingBlock phone={form.phone} /> : null}
         </div>
       ) : null}
       <div className={`grid gap-4 lg:grid-cols-[1fr_300px] ${fichaReadOnly ? "pointer-events-none opacity-70" : ""}`}>
@@ -441,8 +449,11 @@ export function ClientRecordScreen({ clientId }: { clientId: string }) {
             <ul className="mt-3 grid gap-2 text-sm">
               {history.length === 0 ? <li className="text-ink-soft">Nenhum horário ligado a esta ficha.</li> : null}
               {history.map((row) => (
-                <li key={row.id}>
-                  {formatDateTime(row.starts_at)} · {formatBRL(row.price_cents)} · {row.status}
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {formatDateTime(row.starts_at)} · {formatBRL(row.price_cents)}
+                  </span>
+                  <StatusPill status={row.status} />
                 </li>
               ))}
             </ul>

@@ -35,6 +35,7 @@ import { formatBRL, parseBRLToCents } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
 import { formatDuration } from "@/lib/time";
 import type { ServiceAddonRow, ServiceRow, ServiceVariantRow } from "@/lib/types";
+import { SERVICE_PRESETS } from "@/lib/services/presets";
 import { slugify } from "@/lib/work-hours";
 import { previewStudio } from "@/lib/booking/preview";
 
@@ -54,6 +55,7 @@ type Draft = {
   exigeAnamnese: boolean;
   validadeMeses: string;
   recomendaTeste: boolean;
+  retoque: string;
   variants: OptionDraft[];
   addons: AddonDraft[];
 };
@@ -72,6 +74,7 @@ const emptyDraft = (): Draft => ({
   exigeAnamnese: false,
   validadeMeses: "",
   recomendaTeste: false,
+  retoque: "",
   variants: [],
   addons: [],
 });
@@ -90,7 +93,22 @@ function normalizeService(row: ServiceRow): ServiceRow {
     exige_anamnese: row.exige_anamnese === true,
     validade_anamnese_meses: coerceValidadeMeses(row.validade_anamnese_meses),
     recomenda_teste_contato: row.recomenda_teste_contato === true,
+    dias_retoque: readRetouchDays(row.dias_retoque),
   };
+}
+
+function readRetouchDays(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > 365) return null;
+  return value;
+}
+
+function parseRetouchDays(value: string): number | null | "invalid" {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (!/^\d+$/.test(trimmed)) return "invalid";
+  const days = Number(trimmed);
+  if (days < 1 || days > 365) return "invalid";
+  return days;
 }
 
 export function ServicesScreen({ preview = false, initialEditId = null }: { preview?: boolean; initialEditId?: string | null }) {
@@ -265,6 +283,9 @@ export function ServicesScreen({ preview = false, initialEditId = null }: { prev
                                 .join(" · ")}
                             </p>
                           ) : null}
+                          {row.dias_retoque ? (
+                            <p className="mt-1 text-xs text-ink-soft">Retoque em {row.dias_retoque} dias</p>
+                          ) : null}
                         </div>
                       </div>
                       <div className="mt-4 flex flex-wrap gap-2">
@@ -422,6 +443,11 @@ export function ServicesScreen({ preview = false, initialEditId = null }: { prev
       }
       parsedAddons.push({ name: addon.name.trim(), priceCents: addonPrice, extraMinutes: extra });
     }
+    const retoque = parseRetouchDays(draft.retoque);
+    if (retoque === "invalid") {
+      setError("O lembrete de retoque fica em branco ou entre 1 e 365 dias.");
+      return;
+    }
     const slug = slugify(draft.slug || draft.name);
     setBusy(true);
     setError(null);
@@ -444,6 +470,7 @@ export function ServicesScreen({ preview = false, initialEditId = null }: { prev
             exige_anamnese: draft.exigeAnamnese,
             validade_anamnese_meses: draft.exigeAnamnese ? coerceValidadeMeses(draft.validadeMeses) : null,
             recomenda_teste_contato: draft.recomendaTeste,
+            dias_retoque: retoque,
           };
           return draft.id ? current.map((row) => (row.id === draft.id ? nextRow : row)) : [...current, nextRow];
         });
@@ -492,6 +519,7 @@ export function ServicesScreen({ preview = false, initialEditId = null }: { prev
         exigeAnamnese: draft.exigeAnamnese,
         validadeAnamneseMeses: draft.exigeAnamnese ? coerceValidadeMeses(draft.validadeMeses) : null,
         recomendaTesteContato: draft.recomendaTeste,
+        diasRetoque: retoque,
       });
       await replaceServiceOptions(supabase, {
         professionalId: userId,
@@ -553,6 +581,7 @@ function previewCatalog(): { rows: ServiceRow[]; variants: ServiceVariantRow[]; 
       exige_anamnese: service.exigeAnamnese,
       validade_anamnese_meses: service.validadeAnamneseMeses,
       recomenda_teste_contato: service.recomendaTesteContato,
+      dias_retoque: SERVICE_PRESETS.find((preset) => preset.id === service.id)?.retouchDays ?? null,
     })),
     variants: studio.services.flatMap((service) =>
       service.variants.map((variant) => ({
@@ -595,6 +624,7 @@ function draftFrom(row: ServiceRow, variants: ServiceVariantRow[], addons: Servi
     exigeAnamnese: row.exige_anamnese === true,
     validadeMeses: row.validade_anamnese_meses ? String(row.validade_anamnese_meses) : "",
     recomendaTeste: row.recomenda_teste_contato === true,
+    retoque: row.dias_retoque ? String(row.dias_retoque) : "",
     variants: variants.map((item) => ({
       name: item.name,
       price: centsToField(item.price_cents),
@@ -691,6 +721,14 @@ function ServiceEditor({
               />
             </Field>
           </div>
+          <Field label="Lembrete de retoque (dias)" hint="Em branco, sem lembrete. Micropigmentação costuma ser 30. Design e lash, 21.">
+            <TextInput
+              inputMode="numeric"
+              placeholder="30"
+              value={draft.retoque}
+              onChange={(event) => onChange({ ...draft, retoque: event.target.value })}
+            />
+          </Field>
           <div className="grid gap-2">
             <Switch
               pressed={draft.exigeAnamnese}

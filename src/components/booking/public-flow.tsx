@@ -23,7 +23,8 @@ import {
 } from "@/lib/booking/selection";
 import { professionLabel } from "@/lib/constants";
 import { hybridEncrypt, importPublicKeyFromSpkiB64 } from "@/lib/crypto/vault";
-import { bookPublicVisit } from "@/lib/data/queries";
+import { bookPublicVisit, publicBookingOpen } from "@/lib/data/queries";
+import { hashBookingPhone } from "@/lib/privacy/phone-hash";
 import { humanizeError } from "@/lib/errors";
 import { formatBRL } from "@/lib/money";
 import { buildBookingConfirmation, buildWaMeLink, buildWaShareLink } from "@/lib/whatsapp/sender";
@@ -64,6 +65,7 @@ export function PublicBookingFlow({
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [held, setHeld] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ when: string; manageUrl: string; message: string; intakeUrl: string | null } | null>(
     null,
@@ -393,13 +395,29 @@ export function PublicBookingFlow({
                 inputMode="tel"
                 autoComplete="tel"
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
+                onChange={(event) => {
+                  setPhone(event.target.value);
+                  setHeld(false);
+                }}
               />
             </Field>
             <Field label="Observação (opcional)">
               <TextArea value={note} maxLength={400} onChange={(event) => setNote(event.target.value)} />
             </Field>
-            <Button type="submit" disabled={busy}>
+            {held ? (
+              <div className="rounded-3xl border border-line bg-surface p-4">
+                <p className="text-sm leading-6">Para agendar, fale com o estúdio pelo WhatsApp.</p>
+                {studio.phone ? (
+                  <a
+                    className="mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-semibold text-on-primary"
+                    href={buildWaMeLink(studio.phone, "Oi! Quero marcar um horário.")}
+                  >
+                    Chamar no WhatsApp
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
+            <Button type="submit" disabled={busy || held}>
               {busy ? "Enviando…" : "Confirmar horário"}
             </Button>
             <p className="text-xs leading-5 text-ink-soft">
@@ -466,8 +484,14 @@ export function PublicBookingFlow({
       setError("Confira o WhatsApp, com DDD.");
       return;
     }
+    const phoneHash = await hashBookingPhone(phone);
+    if (!phoneHash) {
+      setError("Confira o WhatsApp, com DDD.");
+      return;
+    }
     setBusy(true);
     setError(null);
+    setHeld(false);
     const when = `${formatDayLabel(day)} às ${formatTime(slot)}`;
     const intakeUrl = selectionRequiresAnamnesis(studio.services, picks)
       ? intakeLink(window.location.origin, slug, intakeServiceSlug(studio.services, picks))
@@ -492,6 +516,11 @@ export function PublicBookingFlow({
       }
       const supabase = createClient();
       if (!supabase) throw new Error(SUPABASE_SETUP_MESSAGE);
+      const open = await publicBookingOpen(supabase, slug, phoneHash);
+      if (open === false) {
+        setHeld(true);
+        return;
+      }
       const publicKey = await importPublicKeyFromSpkiB64(studio.publicKeySpki);
       const envelope = await hybridEncrypt(publicKey, {
         name: name.trim(),
@@ -509,11 +538,15 @@ export function PublicBookingFlow({
         ciphertextB64: envelope.ciphertextB64,
         ivB64: envelope.ivB64,
         wrappedKeyB64: envelope.wrappedKeyB64,
+        phoneHash,
       });
       const manageUrl = manageBookingUrl(window.location.origin, slug, created.manage_token);
       setDone({ when, manageUrl, message: messageFor(manageUrl), intakeUrl });
     } catch (caught) {
-      setError(humanizeError(caught));
+      const raw =
+        caught && typeof caught === "object" && "message" in caught ? String((caught as { message: unknown }).message) : "";
+      if (/reserva_pelo_whatsapp/i.test(raw)) setHeld(true);
+      else setError(humanizeError(caught));
     } finally {
       setBusy(false);
     }

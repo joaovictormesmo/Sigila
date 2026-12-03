@@ -83,6 +83,29 @@ export function buildBookingConfirmation(input: {
     .join("\n");
 }
 
+export function buildThankYouMessage(input: {
+  clientName: string;
+  businessName: string;
+  serviceName: string;
+  totalLabel: string;
+  paymentLabel: string;
+}): string {
+  const name = input.clientName.trim() || "oi";
+  const studio = input.businessName.trim() || "o estúdio";
+  return `Oi, ${name}! Aqui é ${studio}. Obrigada por vir. ${input.serviceName}: ${input.totalLabel}, ${input.paymentLabel}. Qualquer coisa, é só chamar.`;
+}
+
+export function buildRetouchInvite(input: {
+  clientName: string;
+  businessName: string;
+  serviceName: string;
+  url: string;
+}): string {
+  const name = input.clientName.trim() || "oi";
+  const studio = input.businessName.trim() || "o estúdio";
+  return `Oi, ${name}! Aqui é ${studio}. Seu ${input.serviceName} já está na hora do retoque. Se quiser voltar, escolha um horário por aqui: ${input.url}`;
+}
+
 export function buildFichaRequest(input: { clientName: string; businessName: string; url: string }): string {
   const name = input.clientName.trim() || "olá";
   const studio = input.businessName.trim() || "o estúdio";
