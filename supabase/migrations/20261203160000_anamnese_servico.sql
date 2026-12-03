@@ -1,5 +1,5 @@
 -- Anamnese ligada ao serviço, assinatura pendente e teste de contato.
--- Rode este arquivo UMA VEZ no SQL Editor, depois de 20261203120000_smart_booking.sql.
+-- Rode no SQL Editor, depois de 20261203120000_smart_booking.sql.
 -- Pode rodar de novo: coluna nova só nasce se ainda não existir, e as funções são substituídas.
 -- Preço, nome, duração, categoria e respiro de serviço já cadastrado não mudam.
 -- Na primeira vez em que as colunas nascem, o padrão entra só pelo nome
@@ -350,3 +350,5 @@ begin
   return v_id;
 end;
 $$;
+
+notify pgrst, 'reload schema';

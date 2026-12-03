@@ -1,5 +1,5 @@
 -- Cardápio com categoria, opção, extra e respiro, mais a janela de reserva.
--- Rode este arquivo UMA VEZ no SQL Editor do Supabase, depois das migrações anteriores.
+-- Rode no SQL Editor do Supabase, depois das migrações anteriores.
 -- Pode rodar de novo: as colunas e tabelas usam "se não existir" e as funções são substituídas.
 --
 -- Não mexe em preço, nome ou duração de serviço já cadastrado.
@@ -7,6 +7,9 @@
 -- Anon continua sem select nas tabelas. A página pública só recebe o que estas funções devolvem.
 -- O token de remarcar/cancelar fica só como hash. A frase-senha do cofre não entra aqui.
 
+-- No Supabase o pgcrypto já está em extensions. Num Postgres vazio, este create
+-- cai em public. As funções que chamam digest olham os dois schemas.
+create schema if not exists extensions;
 create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------------------
@@ -594,7 +597,7 @@ create or replace function public.create_public_booking_v2(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   prof public.profiles%rowtype;
@@ -906,7 +909,7 @@ create or replace function public.get_public_booking_manage(p_slug text, p_token
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   appt public.appointments;
@@ -917,8 +920,10 @@ begin
     return null;
   end if;
 
-  select appt_row, prof_row
-  into appt, prof
+  -- Um record não pode dividir o INTO com outro alvo. A junção acha o horário;
+  -- o perfil vem na consulta seguinte, com o mesmo id.
+  select appt_row.*
+  into appt
   from public.appointments as appt_row
   join public.profiles as prof_row on prof_row.id = appt_row.professional_id
   where appt_row.manage_token_hash = encode(digest(p_token, 'sha256'), 'hex')
@@ -927,6 +932,11 @@ begin
   if not found then
     return null;
   end if;
+
+  select *
+  into prof
+  from public.profiles
+  where id = appt.professional_id;
 
   v_minutes := greatest(1, round(extract(epoch from (appt.ends_at - appt.starts_at)) / 60.0)::int);
 
@@ -989,7 +999,7 @@ create or replace function public.cancel_public_booking(p_slug text, p_token tex
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   appt public.appointments;
@@ -999,8 +1009,10 @@ begin
     raise exception 'reserva_indisponivel' using errcode = 'P0001';
   end if;
 
-  select appt_row, prof_row
-  into appt, prof
+  -- Um record não pode dividir o INTO com outro alvo. A junção acha o horário;
+  -- o perfil vem na consulta seguinte, com o mesmo id.
+  select appt_row.*
+  into appt
   from public.appointments as appt_row
   join public.profiles as prof_row on prof_row.id = appt_row.professional_id
   where appt_row.manage_token_hash = encode(digest(p_token, 'sha256'), 'hex')
@@ -1009,6 +1021,11 @@ begin
   if not found then
     raise exception 'reserva_indisponivel' using errcode = 'P0001';
   end if;
+
+  select *
+  into prof
+  from public.profiles
+  where id = appt.professional_id;
 
   if appt.status <> 'agendado'
     or now() > appt.starts_at - make_interval(hours => prof.booking_change_deadline_hours)
@@ -1037,7 +1054,7 @@ create or replace function public.reschedule_public_booking(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   appt public.appointments;
@@ -1055,8 +1072,10 @@ begin
     raise exception 'reserva_indisponivel' using errcode = 'P0001';
   end if;
 
-  select appt_row, prof_row
-  into appt, prof
+  -- Um record não pode dividir o INTO com outro alvo. A junção acha o horário;
+  -- o perfil vem na consulta seguinte, com o mesmo id.
+  select appt_row.*
+  into appt
   from public.appointments as appt_row
   join public.profiles as prof_row on prof_row.id = appt_row.professional_id
   where appt_row.manage_token_hash = encode(digest(p_token, 'sha256'), 'hex')
@@ -1065,6 +1084,11 @@ begin
   if not found then
     raise exception 'reserva_indisponivel' using errcode = 'P0001';
   end if;
+
+  select *
+  into prof
+  from public.profiles
+  where id = appt.professional_id;
 
   if appt.status <> 'agendado'
     or now() > appt.starts_at - make_interval(hours => prof.booking_change_deadline_hours)
@@ -1117,3 +1141,5 @@ grant execute on function public.create_public_booking_v2(text, timestamptz, jso
 grant execute on function public.get_public_booking_manage(text, text) to anon, authenticated;
 grant execute on function public.cancel_public_booking(text, text) to anon, authenticated;
 grant execute on function public.reschedule_public_booking(text, text, timestamptz) to anon, authenticated;
+
+notify pgrst, 'reload schema';
