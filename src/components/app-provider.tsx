@@ -82,6 +82,11 @@ function parseProfile(row: Record<string, unknown>): Profile {
       typeof row.cancellation_policy === "string" ? row.cancellation_policy : DEFAULT_CANCELLATION_POLICY,
     booking_important_notes:
       typeof row.booking_important_notes === "string" ? row.booking_important_notes : DEFAULT_CLIENT_NOTES,
+    notify_booking_email: row.notify_booking_email === false ? false : true,
+    notification_email:
+      typeof row.notification_email === "string" && row.notification_email.trim()
+        ? row.notification_email.trim()
+        : null,
     kdf_salt: row.kdf_salt ? String(row.kdf_salt) : null,
     kdf_iterations: typeof row.kdf_iterations === "number" ? row.kdf_iterations : null,
     public_key_spki: row.public_key_spki ? String(row.public_key_spki) : null,

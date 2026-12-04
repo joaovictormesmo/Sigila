@@ -19,6 +19,8 @@ export type Profile = {
   booking_change_deadline_hours: number;
   cancellation_policy: string;
   booking_important_notes: string;
+  notify_booking_email: boolean;
+  notification_email: string | null;
   kdf_salt: string | null;
   kdf_iterations: number | null;
   public_key_spki: string | null;

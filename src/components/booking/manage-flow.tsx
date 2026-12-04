@@ -5,13 +5,11 @@ import { DayStrip, SlotGrid } from "@/components/booking/slot-picker";
 import { Logo } from "@/components/logo";
 import { Banner, Button } from "@/components/ui";
 import { bookableDays, freeSlots } from "@/lib/agenda/slots";
+import { postPublicCancel, postPublicReschedule } from "@/lib/booking/public-api";
 import type { ManagedBooking } from "@/lib/booking/public";
-import { cancelManagedBooking, rescheduleManagedBooking } from "@/lib/data/queries";
 import { humanizeError } from "@/lib/errors";
 import { formatBRL } from "@/lib/money";
 import { buildWaMeLink, buildWaShareLink } from "@/lib/whatsapp/sender";
-import { createClient } from "@/lib/supabase/client";
-import { SUPABASE_SETUP_MESSAGE } from "@/lib/supabase/env";
 import { formatDayLabel, formatDuration, formatTime, todayInputValue, toDateInput, zonedParts } from "@/lib/time";
 import { parseWorkHours, workHoursForDate } from "@/lib/work-hours";
 
@@ -177,9 +175,7 @@ export function ManageBookingFlow({
     setError(null);
     try {
       if (!preview) {
-        const supabase = createClient();
-        if (!supabase) throw new Error(SUPABASE_SETUP_MESSAGE);
-        await cancelManagedBooking(supabase, slug, token);
+        await postPublicCancel({ slug, token });
       }
       setCancelled(true);
       setCurrent((value) => ({ ...value, status: "cancelado", canChange: false }));
@@ -197,9 +193,7 @@ export function ManageBookingFlow({
     setError(null);
     try {
       if (!preview) {
-        const supabase = createClient();
-        if (!supabase) throw new Error(SUPABASE_SETUP_MESSAGE);
-        await rescheduleManagedBooking(supabase, slug, token, slot);
+        await postPublicReschedule({ slug, token, startsAt: slot });
       }
       const start = new Date(slot);
       const end = new Date(start.getTime() + current.durationMinutes * 60_000);

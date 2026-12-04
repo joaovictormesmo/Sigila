@@ -9,7 +9,7 @@ A ideia do nome é o sigilo: anamnese, telefone da cliente e fotos são cifrados
 - Conta com e-mail e senha (Supabase Auth) e um começo em dois passos: estúdio + cofre.
 - Catálogo de serviços com duração, preço e custo de material.
 - Agenda do dia, com criar, editar, concluir e cancelar.
-- Link público `/b/seu-estudio` para a cliente escolher serviço e horário livre. O nome dela é cifrado com a chave pública do estúdio.
+- Link público `/b/seu-estudio` para a cliente escolher serviço e horário livre. O contato é cifrado com a chave pública do estúdio. O primeiro nome segue em texto só para o aviso por e-mail.
 - Fichas com histórico, anamnese semi-pronta (sem e-mail) e fotos. A foto sobe já cifrada.
 - Link público `/c/seu-estudio` para a cliente preencher a ficha. O texto fica pendente, visível só para a profissional, até ela cifrar no cofre e apagar a cópia.
 - Recebimentos: Pix, cartão, dinheiro ou fiado, e a lista de quem deve.
@@ -46,7 +46,7 @@ O autocadastro da cliente precisa de `supabase/migrations/20261201120000_pending
 - Uma conta grátis em [supabase.com](https://supabase.com)
 - Este repositório na sua máquina
 
-Não precisa da chave `service_role`. Ela não entra no app. Apagar a conta usa uma função SQL que roda com a sua sessão.
+Apagar a conta usa uma função SQL que roda com a sua sessão. A chave `service_role` não entra no navegador. O aviso de reserva, no servidor, usa `SUPABASE_SERVICE_ROLE_KEY` só para ler o e-mail da conta da profissional. Sem essa chave, ou sem `RESEND_API_KEY`, o agendamento continua e o e-mail não sai.
 
 ## Passo a passo para rodar
 
@@ -101,7 +101,7 @@ No Supabase, abra **Project Settings** → **API** e copie:
 - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
 - **anon public** (a chave pública) → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-A chave anon é feita para ficar no navegador. A trava de verdade é o RLS. **Não** coloque a `service_role` em lugar nenhum do front.
+A chave anon é feita para ficar no navegador. A trava de verdade é o RLS. **Não** coloque a `service_role` em lugar nenhum do front. No servidor da Vercel, `SUPABASE_SERVICE_ROLE_KEY` fica só nas variáveis de ambiente, sem o prefixo `NEXT_PUBLIC_`.
 
 O arquivo `.env.local` não entra no git.
 

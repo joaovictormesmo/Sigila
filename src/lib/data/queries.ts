@@ -477,6 +477,7 @@ export async function fetchPublicProfessional(supabase: SupabaseClient, slug: st
   return unwrap(await supabase.rpc("get_public_professional", { p_slug: slug }));
 }
 
+/** A página pública agora passa por /api/reservas, que chama a v4 e manda o aviso. */
 export async function bookPublicVisit(
   supabase: SupabaseClient,
   input: {
