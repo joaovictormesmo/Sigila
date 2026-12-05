@@ -7,6 +7,7 @@ import { useToast } from "@/components/motion/toast";
 import { WorkHoursEditor } from "@/components/work-hours-editor";
 import { SuggestedServices } from "@/components/service-presets";
 import { Banner, Button, Card, Field, PageHeader, Select, TextArea, TextInput } from "@/components/ui";
+import { ACCOUNT_DELETED_HREF, isDeletionConfirmed } from "@/lib/account/confirmation";
 import { buildReadableExport, collectAccountData, downloadJson } from "@/lib/lgpd/export";
 import { humanizeError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/client";
@@ -24,7 +25,7 @@ import {
 import { DEFAULT_WORK_HOURS, isValidInterval, slugify, type WorkHours } from "@/lib/work-hours";
 
 export function SettingsScreen() {
-  const { userId, email, profile, vault, replaceProfile, signOut } = useApp();
+  const { userId, email, profile, vault, replaceProfile } = useApp();
   const toast = useToast();
   const [businessName, setBusinessName] = useState(profile?.business_name ?? "");
   const [phone, setPhone] = useState(profile?.phone ?? "");
@@ -35,6 +36,8 @@ export function SettingsScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [erase, setErase] = useState("");
+  const [erasing, setErasing] = useState(false);
+  const [eraseError, setEraseError] = useState<string | null>(null);
   const [integrations, setIntegrations] = useState<{ whatsappCloud: boolean; asaas: boolean; mercadopago: boolean } | null>(null);
   const [minNotice, setMinNotice] = useState(String(profile?.booking_min_notice_minutes ?? DEFAULT_NOTICE_MINUTES));
   const [horizon, setHorizon] = useState(String(profile?.booking_horizon_days ?? DEFAULT_HORIZON_DAYS));
@@ -54,6 +57,36 @@ export function SettingsScreen() {
   }, []);
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const eraseConfirmed = isDeletionConfirmed(erase);
+
+  async function eraseAccount() {
+    if (!eraseConfirmed || erasing) return;
+    setErasing(true);
+    setEraseError(null);
+    try {
+      const response = await fetch("/api/conta/excluir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: erase }),
+      });
+      const payload = (await response.json().catch(() => null)) as { error?: string; ok?: boolean } | null;
+      if (!response.ok || !payload?.ok) {
+        setEraseError(payload?.error || "Não foi possível apagar a conta.");
+        setErasing(false);
+        return;
+      }
+      const supabase = createClient();
+      try {
+        await supabase?.auth.signOut({ scope: "local" });
+      } catch {
+        // O login já foi removido no servidor. A home abre mesmo assim.
+      }
+      window.location.assign(ACCOUNT_DELETED_HREF);
+    } catch (caught) {
+      setEraseError(humanizeError(caught));
+      setErasing(false);
+    }
+  }
 
   return (
     <div className="grid max-w-3xl gap-4">
@@ -319,26 +352,46 @@ export function SettingsScreen() {
         <h2 className="font-sans font-bold tracking-tight text-2xl text-danger">Apagar minha conta</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           Apaga o login, a agenda, o financeiro e as fotos. As fichas cifradas somem junto. Digite
-          EXCLUIR para confirmar.
+          EXCLUIR para confirmar. Maiúsculas, acentos e espaços nas pontas não importam.
         </p>
-        <TextInput className="mt-3 max-w-xs" value={erase} onChange={(event) => setErase(event.target.value)} />
-        <Button
-          className="mt-3"
-          variant="danger"
-          disabled={erase !== "EXCLUIR"}
-          onClick={async () => {
-            const supabase = createClient();
-            if (!supabase) return;
-            const { error: rpcError } = await supabase.rpc("delete_my_account");
-            if (rpcError) {
-              setError(humanizeError(rpcError));
-              return;
-            }
-            await signOut();
+        {eraseError ? (
+          <div className="mt-3" role="alert">
+            <Banner tone="danger">{eraseError}</Banner>
+          </div>
+        ) : null}
+        <form
+          className="mt-3 grid max-w-xs gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void eraseAccount();
           }}
         >
-          Apagar conta
-        </Button>
+          <TextInput
+            value={erase}
+            onChange={(event) => {
+              setErase(event.target.value);
+              setEraseError(null);
+            }}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            disabled={erasing}
+            aria-label="Digite EXCLUIR para confirmar"
+            aria-invalid={eraseError ? true : undefined}
+          />
+          {erase.trim() && !eraseConfirmed ? (
+            <p className="text-sm leading-6 text-ink-soft">A palavra precisa ser EXCLUIR.</p>
+          ) : null}
+          <Button
+            type="submit"
+            variant="danger"
+            disabled={!eraseConfirmed || erasing}
+            aria-busy={erasing}
+          >
+            {erasing ? "Apagando…" : "Apagar conta"}
+          </Button>
+        </form>
       </Card>
     </div>
   );
