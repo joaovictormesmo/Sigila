@@ -21,6 +21,7 @@ import {
   HORIZON_CHOICES,
   NOTICE_CHOICES,
 } from "@/lib/booking/policy";
+import { isNotificationEmail } from "@/lib/email/address";
 import { DEFAULT_WORK_HOURS, isValidInterval, slugify, type WorkHours } from "@/lib/work-hours";
 
 export function SettingsScreen() {
@@ -35,7 +36,6 @@ export function SettingsScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [erase, setErase] = useState("");
-  const [integrations, setIntegrations] = useState<{ whatsappCloud: boolean; asaas: boolean; mercadopago: boolean } | null>(null);
   const [minNotice, setMinNotice] = useState(String(profile?.booking_min_notice_minutes ?? DEFAULT_NOTICE_MINUTES));
   const [horizon, setHorizon] = useState(String(profile?.booking_horizon_days ?? DEFAULT_HORIZON_DAYS));
   const [changeHours, setChangeHours] = useState(
@@ -43,6 +43,14 @@ export function SettingsScreen() {
   );
   const [policyText, setPolicyText] = useState(profile?.cancellation_policy ?? DEFAULT_CANCELLATION_POLICY);
   const [important, setImportant] = useState(profile?.booking_important_notes ?? DEFAULT_CLIENT_NOTES);
+  const [notifyEmail, setNotifyEmail] = useState(profile?.notify_booking_email ?? true);
+  const [noticeEmail, setNoticeEmail] = useState(profile?.notification_email ?? "");
+  const [integrations, setIntegrations] = useState<{
+    whatsappCloud: boolean;
+    asaas: boolean;
+    mercadopago: boolean;
+    resend: boolean;
+  } | null>(null);
 
   useEffect(() => {
     void fetch("/api/integracoes")
@@ -232,6 +240,64 @@ export function SettingsScreen() {
         </form>
       </Card>
       <Card>
+        <h2 className="font-sans text-2xl font-bold tracking-tight">Avisos</h2>
+        <p className="mt-2 text-sm leading-6 text-ink-soft">
+          O aviso leva o primeiro nome, o serviço e o horário. Telefone e o restante do contato continuam cifrados.
+          Cancelamento e remarcação pelo link usam o mesmo aviso.
+        </p>
+        <form
+          className="mt-4 grid gap-3"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!userId || !profile) return;
+            const nextEmail = noticeEmail.trim();
+            if (nextEmail && !isNotificationEmail(nextEmail)) {
+              setError("Confira o e-mail dos avisos.");
+              return;
+            }
+            setBusy(true);
+            setError(null);
+            try {
+              const supabase = createClient();
+              if (!supabase) return;
+              const payload = {
+                notify_booking_email: notifyEmail,
+                notification_email: nextEmail || null,
+              };
+              const { error: updateError } = await supabase.from("profiles").update(payload).eq("id", userId);
+              if (updateError) throw updateError;
+              replaceProfile({ ...profile, ...payload });
+              setNotice("Avisos atualizados.");
+              toast("Avisos atualizados.");
+            } catch (caught) {
+              setError(humanizeError(caught));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={notifyEmail} onChange={(event) => setNotifyEmail(event.target.checked)} />
+            Avisar por e-mail quando alguém agendar
+          </label>
+          <Field
+            label="E-mail dos avisos"
+            hint={email ? `Em branco, usamos o e-mail da conta (${email}).` : "Em branco, usamos o e-mail da conta."}
+          >
+            <TextInput
+              type="email"
+              autoComplete="email"
+              value={noticeEmail}
+              maxLength={320}
+              onChange={(event) => setNoticeEmail(event.target.value)}
+            />
+          </Field>
+          <Button type="submit" disabled={busy}>
+            {busy ? "Salvando…" : "Salvar avisos"}
+          </Button>
+        </form>
+      </Card>
+      <Card>
         <SuggestedServices />
       </Card>
       <Card>
@@ -247,6 +313,7 @@ export function SettingsScreen() {
           <li>WhatsApp Cloud API: {integrations?.whatsappCloud ? "token presente" : "desligada, o app gera link wa.me"}</li>
           <li>Asaas: {integrations?.asaas ? "chave presente, sem chamada de API" : "não configurado"}</li>
           <li>Mercado Pago: {integrations?.mercadopago ? "token presente, sem chamada de API" : "não configurado"}</li>
+          <li>Resend: {integrations?.resend ? "chave presente" : "não configurado, a reserva segue sem e-mail"}</li>
         </ul>
       </Card>
       <Card>

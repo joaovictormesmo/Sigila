@@ -272,11 +272,12 @@ export default function PrivacyPage() {
           </p>
           <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">Pedido feito no link público</h3>
           <p>
-            Quem agenda informa nome, WhatsApp e, se quiser, e-mail. Esses três campos são cifrados
-            no aparelho dela, com a chave pública do estúdio, antes de saírem do navegador. A
-            finalidade é marcar o horário. A base, na relação entre o estúdio e a cliente, é o
-            pedido de agendamento (art. 7º, V). O aviso na própria página diz isso e aponta para
-            esta política.
+            Quem agenda informa nome, WhatsApp e, se quiser, uma observação. O telefone, o nome
+            completo e a observação são cifrados no aparelho dela, com a chave pública do estúdio,
+            antes de saírem do navegador. A finalidade é marcar o horário. A base, na relação entre
+            o estúdio e a cliente, é o pedido de agendamento (art. 7º, V). O aviso na própria página
+            diz isso e aponta para esta política. O primeiro nome da cliente segue em texto só para
+            avisar a profissional da reserva; o e-mail desse aviso é enviado pela Resend.
           </p>
           <h3 className="pt-1 font-sans font-semibold tracking-tight text-xl">Autocadastro da ficha</h3>
           <p>
@@ -324,9 +325,9 @@ export default function PrivacyPage() {
               página de agendamento. A chave privada só é salva depois de cifrada.
             </li>
             <li>
-              Quem agenda pelo link não tem a sua frase. A página cifra o contato com a chave
-              pública (RSA-OAEP de 2048 bits) e com AES-GCM. Só o cofre aberto com a sua frase lê
-              esse contato.
+              Quem agenda pelo link não tem a sua frase. A página cifra telefone, nome completo e
+              observação com a chave pública (RSA-OAEP de 2048 bits) e com AES-GCM. Só o cofre
+              aberto com a sua frase lê esse contato.
             </li>
           </ol>
           <p>
@@ -367,6 +368,11 @@ export default function PrivacyPage() {
               do Brasil.
             </li>
             <li>
+              <span className="font-medium">Resend.</span> Envio do aviso de reserva para a
+              profissional, com o primeiro nome da cliente, o serviço e o horário. Só quando o aviso
+              está ligado. Empresa dos Estados Unidos.
+            </li>
+            <li>
               <span className="font-medium">Meta (WhatsApp Cloud API).</span> Só quando o envio
               oficial está configurado no servidor. Nesse caso, o número e o texto do lembrete são
               enviados à Meta. Sem essa configuração, o Sigila não manda o lembrete para a Meta.
@@ -381,8 +387,9 @@ export default function PrivacyPage() {
           </ul>
           <p>
             Fornecedor que trata dados fora do Brasil realiza transferência internacional (art. 33 da
-            LGPD). Ela ocorre para conseguir prestar o serviço: hospedar o site, guardar a conta e,
-            se você ligar, enviar o lembrete pela API oficial. A proteção usada hoje são os
+            LGPD). Ela ocorre para conseguir prestar o serviço: hospedar o site, guardar a conta,
+            avisar a profissional de uma reserva e, se você ligar, enviar o lembrete pela API
+            oficial. A proteção usada hoje são os
             contratos desses fornecedores. Este texto não aponta uma cláusula-padrão específica da
             ANPD para cada um, porque isso depende do contrato vigente de cada fornecedor.
           </p>
