@@ -1,5 +1,6 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AccountPurge } from "@/lib/account/deletion";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
 const BUCKET = "fichas";
 const PAGE = 100;
@@ -8,15 +9,13 @@ const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 type StorageEntry = { name: string; id: string | null };
 
 /**
- * Cliente só do servidor. A service role não vai para cookie nem para o navegador.
+ * Usa o cliente admin compartilhado. A service role não vai para cookie nem para o navegador.
+ * Apagar o login cascateia o perfil (avisos), os atendimentos (primeiro nome) e
+ * booking_email_notices.
  */
-export function createAccountPurge(url: string, serviceRoleKey: string): AccountPurge {
-  const admin = createClient(url, serviceRoleKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
+export function createAccountPurge(): AccountPurge | null {
+  const admin = createSupabaseAdmin();
+  if (!admin) return null;
   return {
     removeStorage: (userId) => removeUserStorage(admin, userId),
     deleteAuthUser: async (userId) => {

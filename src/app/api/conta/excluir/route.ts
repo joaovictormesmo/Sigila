@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { deleteAccount, readServiceRoleKey } from "@/lib/account/deletion";
+import { deleteAccount } from "@/lib/account/deletion";
 import { createAccountPurge } from "@/lib/account/purge";
-import { supabaseEnv } from "@/lib/supabase/env";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 /**
@@ -21,14 +20,12 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => null)) as { confirmation?: unknown } | null;
   const confirmation = typeof body?.confirmation === "string" ? body.confirmation : "";
-  const env = supabaseEnv();
-  const serviceRoleKey = readServiceRoleKey(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   const result = await deleteAccount({
     userId: data.user.id,
     confirmation,
-    serviceRoleKey,
-    purge: env && serviceRoleKey ? createAccountPurge(env.url, serviceRoleKey) : undefined,
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? null,
+    purge: createAccountPurge() ?? undefined,
     log: (message) => {
       console.error(message);
     },

@@ -16,5 +16,6 @@ export async function GET() {
     whatsappCloud: Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
     asaas: Boolean(process.env.ASAAS_API_KEY),
     mercadopago: Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN),
+    resend: Boolean(process.env.RESEND_API_KEY),
   });
 }

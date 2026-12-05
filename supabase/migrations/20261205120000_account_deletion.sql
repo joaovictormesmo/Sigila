@@ -4,7 +4,9 @@
 -- O botão em Ajustes não usa mais delete_my_account. Essa função faz
 -- DELETE em auth.users, e no Supabase hospedado o papel postgres não
 -- consegue apagar essa tabela: a Auth Admin API (service role) é quem apaga
--- o login. As tabelas públicas já caem em cascata a partir de profiles.
+-- o login. As tabelas públicas já caem em cascata a partir de profiles,
+-- inclusive notify_booking_email, notification_email, client_given_name
+-- e booking_email_notices (esta última cai com o atendimento).
 --
 -- Este arquivo só tira as fotos do caminho. Sem isso, uma linha em
 -- storage.objects com dono apontando para auth.users (sem ON DELETE CASCADE)

@@ -6,6 +6,8 @@ import { DayStrip, SlotGrid } from "@/components/booking/slot-picker";
 import { Logo } from "@/components/logo";
 import { Banner, Button, Field, TextArea, TextInput } from "@/components/ui";
 import { bookableDays, freeSlots } from "@/lib/agenda/slots";
+import { clientGivenName } from "@/lib/booking/given-name";
+import { postPublicBooking } from "@/lib/booking/public-api";
 import { isClientPhone, type PublicStudio } from "@/lib/booking/public";
 import {
   intakeLink,
@@ -23,7 +25,7 @@ import {
 } from "@/lib/booking/selection";
 import { professionLabel } from "@/lib/constants";
 import { hybridEncrypt, importPublicKeyFromSpkiB64 } from "@/lib/crypto/vault";
-import { bookPublicVisit, publicBookingOpen } from "@/lib/data/queries";
+import { publicBookingOpen } from "@/lib/data/queries";
 import { hashBookingPhone } from "@/lib/privacy/phone-hash";
 import { humanizeError } from "@/lib/errors";
 import { formatBRL } from "@/lib/money";
@@ -447,8 +449,8 @@ export function PublicBookingFlow({
               {busy ? "Enviando…" : "Confirmar horário"}
             </Button>
             <p className="text-xs leading-5 text-ink-soft">
-              Seu nome, WhatsApp e observação são cifrados neste aparelho antes de serem enviados. O Sigila não lê o
-              conteúdo. Sem conta e sem e-mail. Leia a{" "}
+              O primeiro nome segue em texto só para avisar a profissional da reserva. WhatsApp, nome completo e
+              observação são cifrados neste aparelho. Sem conta e sem o seu e-mail. Leia a{" "}
               <Link href="/privacidade" className="underline">
                 Política de Privacidade
               </Link>
@@ -553,7 +555,7 @@ export function PublicBookingFlow({
         phone: phone.trim(),
         note: note.trim(),
       });
-      const created = await bookPublicVisit(supabase, {
+      const created = await postPublicBooking({
         slug,
         startsAt: slot,
         items: picks.map((pick) => ({
@@ -565,6 +567,7 @@ export function PublicBookingFlow({
         ivB64: envelope.ivB64,
         wrappedKeyB64: envelope.wrappedKeyB64,
         phoneHash,
+        givenName: clientGivenName(name) ?? "",
       });
       const manageUrl = manageBookingUrl(window.location.origin, slug, created.manage_token);
       setDone({ when, manageUrl, message: messageFor(manageUrl), intakeUrl });
