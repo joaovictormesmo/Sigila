@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { SigilaLock } from "@/components/brand/sigila-lock";
+import { AccountDeletedNotice } from "@/components/landing/account-deleted-notice";
 import { AppMockup } from "@/components/landing/app-mockup";
 import { Logo } from "@/components/logo";
 import { easeOut } from "@/components/motion/ease";
@@ -133,6 +134,9 @@ export function SalesHome() {
       </header>
 
       <main id="conteudo">
+        <Suspense fallback={null}>
+          <AccountDeletedNotice />
+        </Suspense>
         <section className="mx-auto grid max-w-5xl items-center gap-12 px-4 py-16 sm:py-24 md:grid-cols-[1.1fr_0.9fr]">
           <HeroCopy />
           <Reveal delay={0.08}>

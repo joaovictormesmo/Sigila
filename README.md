@@ -46,7 +46,7 @@ O autocadastro da cliente precisa de `supabase/migrations/20261201120000_pending
 - Uma conta grátis em [supabase.com](https://supabase.com)
 - Este repositório na sua máquina
 
-Apagar a conta usa uma função SQL que roda com a sua sessão. A chave `service_role` não entra no navegador. O aviso de reserva, no servidor, usa `SUPABASE_SERVICE_ROLE_KEY` só para ler o e-mail da conta da profissional. Sem essa chave, ou sem `RESEND_API_KEY`, o agendamento continua e o e-mail não sai.
+A `service_role` não entra no navegador. No servidor, `SUPABASE_SERVICE_ROLE_KEY` faz duas coisas: o aviso de reserva lê o e-mail da conta, e Apagar conta em Ajustes remove o login. Sem essa chave, o agendamento continua e o e-mail não sai; o botão de exclusão avisa que a configuração está incompleta. Sem `RESEND_API_KEY`, a reserva também continua e o e-mail não sai.
 
 ## Passo a passo para rodar
 
@@ -82,6 +82,8 @@ O que o SQL faz, em poucas linhas:
 - cria as funções do link público (elas não devolvem ficha);
 - cria a função `delete_my_account`.
 
+Essa função do arquivo inicial faz `DELETE` em `auth.users`. No Supabase hospedado isso falha: o papel que roda o SQL não apaga o login. O botão usa a service role no servidor. Rode também `supabase/migrations/20261204120000_booking_notices.sql` (aviso de reserva) e `supabase/migrations/20261205120000_account_deletion.sql` (fotos na exclusão da conta). Os dois arquivos são idempotentes.
+
 ### 4. Liberar o login por e-mail enquanto você testa
 
 1. **Authentication** → **Sign In / Providers** → **Email**.
@@ -101,7 +103,7 @@ No Supabase, abra **Project Settings** → **API** e copie:
 - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
 - **anon public** (a chave pública) → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-A chave anon é feita para ficar no navegador. A trava de verdade é o RLS. **Não** coloque a `service_role` em lugar nenhum do front. No servidor da Vercel, `SUPABASE_SERVICE_ROLE_KEY` fica só nas variáveis de ambiente, sem o prefixo `NEXT_PUBLIC_`.
+A chave anon é feita para ficar no navegador. A trava de verdade é o RLS. A `service_role` fica só em `SUPABASE_SERVICE_ROLE_KEY`, no `.env.local` e na Vercel, sem o prefixo `NEXT_PUBLIC_`.
 
 O arquivo `.env.local` não entra no git.
 
@@ -148,10 +150,11 @@ Enquanto o cofre está aberto, um script malicioso na página (XSS) poderia usar
 
 1. Suba o repositório para o GitHub (se ainda não estiver).
 2. Em [vercel.com/new](https://vercel.com/new), importe o projeto. Framework: Next.js. Não precisa mudar o comando de build.
-3. Em **Settings → Environment Variables**, copie as mesmas variáveis do `.env.local`.
+3. Em **Settings → Environment Variables**, copie as variáveis do `.env.local`, inclusive `SUPABASE_SERVICE_ROLE_KEY` (secret, só no servidor). Sem essa chave, o aviso de reserva não sai e **Apagar conta** em Ajustes não remove o login. `RESEND_API_KEY` é o envio do aviso; sem ela a reserva continua.
 4. Troque `NEXT_PUBLIC_APP_URL` para a URL da Vercel, por exemplo `https://sigila.vercel.app`.
 5. No Supabase, em **Authentication → URL Configuration**, coloque essa URL como Site URL e nos Redirect URLs.
-6. Faça o deploy. O `npm run build` deste repositório já passa sem as chaves; o site só fala com o Supabase quando elas existem.
+6. No SQL Editor, rode `supabase/migrations/20261204120000_booking_notices.sql` e `supabase/migrations/20261205120000_account_deletion.sql`. Os dois são idempotentes. Sem o primeiro, o aviso de reserva não grava. Sem o segundo, uma foto antiga no Storage pode impedir a exclusão do login.
+7. Faça o deploy. O `npm run build` deste repositório já passa sem as chaves; o site só fala com o Supabase quando elas existem.
 
 ## Mapa do código
 
